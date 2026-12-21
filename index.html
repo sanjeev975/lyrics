@@ -1152,8 +1152,12 @@
   const LYRICS = ``;
   // >>> Optional: your song file saved next to this page, e.g. 'song.mp3' <<<
   const SONG_URL = 'song.mp3';
+  // >>> Sync nudge in seconds. Negative = lyrics come earlier. Measured from your song.mp3: its first vocal phrase is ~1.6s
+  //     earlier than the first time in your list, so the default is -1.63. Fine-tune live with [ and ] (0.05s) or { and } (0.25s).
+  //     On a phone you can test a value with  ...index.html?offset=-1.5  <<<
+  const LYRIC_OFFSET = -1.63;
 
-  const LYR = window.__lyr = { on: false, cues: [], idx: -1, si: 0, audio: null, useAudio: false, base: 0, t0: 0, words: [], spans: [], lastK: -1, span: 3, order: [] };
+  const LYR = window.__lyr = { off: (() => { const q = parseFloat(new URLSearchParams(location.search).get('offset')); if (!isNaN(q)) return q; try { const v = parseFloat(localStorage.getItem('wp_offset')); if (!isNaN(v)) return v; } catch (_) {} return LYRIC_OFFSET; })(), on: false, cues: [], idx: -1, si: 0, audio: null, useAudio: false, base: 0, t0: 0, words: [], spans: [], lastK: -1, span: 3, order: [] };
   const lyrPanel = $('lyr-panel'), lyrText = $('lyr-text'), lyrStatus = $('lyr-status'), lyrCap = $('lyr-cap'), lyrX = $('lyr-x'), lyrStart = $('lyr-start');
   // where the line is read on each shape: [x, y, width] as a fraction of the picture
   const LINES_PER_SHAPE = 1;   // change to 2 to read two lines on each shape
@@ -1201,7 +1205,7 @@
     if (glApp && AUTO.i !== slideIdx) { glApp.finish(); goTo(slideIdx, Math.max(0.7, Math.min(1.3, gap * 0.4))); }
   }
   function lyrCam() {                      // the camera stays still while the words are read
-    const T = LYR.time(), cues = LYR.cues;
+    const T = LYR.time() - LYR.off, cues = LYR.cues;
     if ((LYR.useAudio && LYR.audio && LYR.audio.ended) || T > cues[cues.length - 1].t + 5) { endShow(); return [0.5, 0.5, 1, 3]; }
     while (LYR.idx + 1 < cues.length && T >= cues[LYR.idx + 1].t) fire(LYR.idx + 1);
     if (LYR.idx >= 0) {
@@ -1245,6 +1249,8 @@
   window.addEventListener('keydown', (e) => {
     if (e.target && e.target.tagName === 'TEXTAREA') return;
     if (e.code === 'Escape') lyrX.click();
+    const nudge = { '[': -0.05, ']': 0.05, '{': -0.25, '}': 0.25 }[e.key];
+    if (nudge) { LYR.off = Math.round((LYR.off + nudge) * 100) / 100; try { localStorage.setItem('wp_offset', String(LYR.off)); } catch (_) {} showToast('Lyric offset ' + LYR.off.toFixed(2) + 's'); }
     if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('showbar');
     if (e.key === 'l' || e.key === 'L') { lyrPanel.hidden ? openPanel('') : (lyrPanel.hidden = true); }
   });
