@@ -151,22 +151,21 @@
 (() => {
   // === AUDIO & LYRIC SYNC CONFIG ===
   // Place song.mp3 in the same folder as index.html on GitHub.
-  // If your cut MP3 starts right on the first lyric word, keep LYRIC_OFFSET_SEC = 5.63.
-  // If you use the full uncut song with a 5.63s intro, set LYRIC_OFFSET_SEC = 0.
+  // Timestamps below match the vocal entry from 0.00s of your cut MP3.
   const AUDIO_SRC = './song.mp3';
-  const LYRIC_OFFSET_SEC = 5.63;
+  const LYRIC_OFFSET_SEC = 0;
 
   const CUES = [
-    { t: 5.63,  text: "छोड़ कै नै चाल पड़या तूं", shape: "Heart",         id: "heart" },
-    { t: 9.26,  text: "तोड़ कै नै चाल पड़या तूं", shape: "Crescent Moon", id: "moon" },
-    { t: 12.81, text: "बण काली रात छावेगी",       shape: "Butterfly",     id: "butterfly" },
-    { t: 16.31, text: "तन्नै मेरी याद आवैगी",     shape: "Rose",          id: "rose" },
-    { t: 19.76, text: "के प्यार इसा मिलना नहीं",   shape: "Lotus",         id: "lotus" },
-    { t: 23.40, text: "कौण मेरे जिसा चावैगी",     shape: "Teardrop",      id: "drop" },
-    { t: 26.95, text: "छोड़ कै नै चाल पड़या तूं", shape: "Star",          id: "star" },
-    { t: 30.58, text: "तन्नै मेरी याद आवैगी",     shape: "Winged Heart",  id: "winged" },
-    { t: 33.97, text: "कै तन्नै मेरी याद आवैगी",  shape: "Spiral",        id: "spiral" },
-    { t: 37.48, text: "तन्नै मेरी याद आवैगी",     shape: "Lantern",       id: "lantern" }
+    { t: 0.40,  text: "छोड़ कै नै चाल पड़या तूं", shape: "Heart",         id: "heart" },
+    { t: 3.10,  text: "तोड़ कै नै चाल पड़या तूं", shape: "Crescent Moon", id: "moon" },
+    { t: 5.80,  text: "बण काली रात छावेगी",       shape: "Butterfly",     id: "butterfly" },
+    { t: 8.50,  text: "तन्नै मेरी याद आवैगी",     shape: "Rose",          id: "rose" },
+    { t: 11.10, text: "के प्यार इसा मिलना नहीं",   shape: "Lotus",         id: "lotus" },
+    { t: 13.70, text: "कौण मेरे जिसा चावैगी",     shape: "Teardrop",      id: "drop" },
+    { t: 16.40, text: "छोड़ कै नै चाल पड़या तूं", shape: "Star",          id: "star" },
+    { t: 19.10, text: "तन्नै मेरी याद आवैगी",     shape: "Winged Heart",  id: "winged" },
+    { t: 21.80, text: "कै तन्नै मेरी याद आवैगी",  shape: "Spiral",        id: "spiral" },
+    { t: 24.50, text: "तन्नै मेरी याद आवैगी",     shape: "Lantern",       id: "lantern" }
   ];
 
   const $ = (id) => document.getElementById(id);
@@ -313,6 +312,7 @@
 
     const words = c.text.split(/\s+/).filter(Boolean);
     captionEl.innerHTML = words.map((w) => `<span class="w">${w}</span>`).join(' ');
+    console.log(`[Words Portrait] Playing line ${idx + 1}/${CUES.length}: "${c.text}"`);
   }
 
   function updateWordHighlight(songTime) {
@@ -580,6 +580,8 @@
 
   // Boot
   resize();
+  // Pre-build all 10 shape canvases so transitions never stutter or skip a line
+  for (let i = 0; i < CUES.length; i++) getShapeCanvas(i);
   setActiveCue(0);
   setClock(0);
   initAudio();
