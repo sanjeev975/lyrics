@@ -3,227 +3,304 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Words Portrait — Lyrics & Shapes</title>
+<title>Words Portrait</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Noto+Sans+Devanagari:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Noto+Sans+Devanagari:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
   :root {
     --bg: #05060b;
     --fg: #f6ecf0;
+    --mut: rgba(255, 255, 255, 0.62);
+    --line: rgba(255, 255, 255, 0.14);
+    --pill: rgba(20, 24, 40, 0.68);
     --gold: #ffe08a;
-    --pink: #ff8fab;
-    --muted: rgba(246, 236, 240, 0.45);
-    --pill: rgba(18, 22, 38, 0.72);
-    --border: rgba(255, 255, 255, 0.14);
+    --accent-word: #ffe08a;
+    --accent-glow: rgba(255, 198, 92, 0.24);
   }
   body.paper {
     --bg: #fbf2e8;
     --fg: #2b2330;
+    --mut: rgba(43, 35, 48, 0.62);
+    --line: rgba(0, 0, 0, 0.12);
+    --pill: rgba(255, 255, 255, 0.78);
     --gold: #c9184a;
-    --pink: #d6336c;
-    --muted: rgba(43, 35, 48, 0.35);
-    --pill: rgba(255, 255, 255, 0.8);
-    --border: rgba(0, 0, 0, 0.12);
   }
   * { box-sizing: border-box; margin: 0; }
   html, body {
     width: 100%; height: 100%; overflow: hidden;
     background: var(--bg); color: var(--fg);
-    font-family: 'Inter', 'Noto Sans Devanagari', system-ui, sans-serif;
-    transition: background-color 0.7s ease, color 0.7s ease;
+    font-family: 'Inter', system-ui, sans-serif;
+    transition: background-color 0.8s ease, color 0.5s ease;
     -webkit-user-select: none; user-select: none;
   }
-  .stage {
-    position: relative; width: 100vw; height: 100dvh;
-    overflow: hidden;
-  }
-  canvas#cv {
-    display: block; width: 100%; height: 100%;
-    cursor: pointer; touch-action: manipulation;
+  canvas {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    display: block; cursor: pointer; touch-action: manipulation;
   }
 
-  /* Subtle top-left shape label */
-  .shape-tag {
-    position: fixed; top: 18px; left: 20px; z-index: 20;
-    font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
-    color: var(--muted); pointer-events: none;
-  }
-
-  /* Top-right minimal controls */
-  .top-controls {
-    position: fixed; top: 14px; right: 16px; z-index: 30;
-    display: flex; gap: 8px; align-items: center;
-  }
-  .pill {
-    appearance: none; border: 1px solid var(--border);
-    background: var(--pill); color: var(--fg);
-    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-    border-radius: 999px; padding: 8px 14px; min-height: 36px;
-    font: inherit; font-size: 12.5px; font-weight: 600;
-    cursor: pointer; transition: transform 0.12s, opacity 0.2s, background 0.2s;
-  }
-  .pill:hover { opacity: 0.92; }
-  .pill:active { transform: scale(0.95); }
-  .pill.accent {
-    background: linear-gradient(135deg, #ffe08a, #ffba52);
-    color: #261404; border-color: transparent;
-  }
-
-  /* Word-by-word lyric caption */
+  /* Word-by-word lyric caption centered right inside the shape */
   .caption {
-    position: fixed; left: 6%; right: 6%; bottom: 13%;
-    z-index: 25; text-align: center; pointer-events: none;
-    font-family: 'Noto Sans Devanagari', 'Inter', system-ui, sans-serif;
-    font-weight: 700; font-size: clamp(22px, 5vw, 40px); line-height: 1.35;
-    text-shadow: 0 2px 18px rgba(0,0,0,0.8);
+    display: none !important;
   }
-  body.paper .caption { text-shadow: 0 2px 14px rgba(255,255,255,0.9); }
+  body.paper .caption {
+    text-shadow: 0 4px 20px rgba(251,242,232,0.98), 0 0 18px rgba(251,242,232,0.96);
+  }
   .caption .w {
     display: inline-block; margin: 0 0.14em;
-    opacity: 0.28; filter: blur(1.5px); transform: scale(0.96);
-    transition: opacity 0.35s ease, transform 0.35s ease, color 0.35s ease, filter 0.35s ease;
+    opacity: 0.2; filter: blur(1.4px); transform: scale(0.9) translateY(3px);
+    transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1), transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), color 0.28s ease, filter 0.28s ease, text-shadow 0.28s ease;
   }
   .caption .w.done {
-    opacity: 0.92; filter: blur(0); transform: scale(1); color: var(--fg);
+    opacity: 0.88; filter: blur(0); transform: scale(1) translateY(0); color: var(--fg);
   }
   .caption .w.active {
-    opacity: 1; filter: blur(0); transform: scale(1.12); color: var(--gold);
+    opacity: 1; filter: blur(0); transform: scale(1.26) translateY(-2px); color: var(--accent-word, var(--gold));
+    text-shadow: 0 0 24px var(--accent-glow, rgba(255, 224, 138, 0.55)), 0 4px 18px rgba(0,0,0,0.85);
+  }
+  body.paper .caption .w.active {
+    text-shadow: 0 0 18px var(--accent-glow, rgba(201, 24, 74, 0.35)), 0 2px 12px rgba(251,242,232,0.95);
   }
 
-  /* Bottom bar: clickable shape dots */
-  .bottom-bar {
-    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
-    z-index: 30; display: flex; flex-direction: column; align-items: center; gap: 10px;
+  /* Minimal glassmorphism HUD */
+  .top-left {
+    position: fixed; top: calc(env(safe-area-inset-top, 0px) + 14px); left: 16px;
+    z-index: 30; display: flex; align-items: center; gap: 8px;
   }
+  .top-right {
+    position: fixed; top: calc(env(safe-area-inset-top, 0px) + 14px); right: 16px;
+    z-index: 30; display: flex; align-items: center; gap: 8px;
+  }
+  .pill {
+    appearance: none; border: 1px solid var(--line);
+    background: var(--pill); color: var(--fg);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border-radius: 999px; padding: 8px 14px; min-height: 36px;
+    font: inherit; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; transition: transform 0.12s, background 0.18s;
+  }
+  .pill:hover { filter: brightness(1.12); }
+  .pill:active { transform: scale(0.95); }
+  .pill.tag { pointer-events: none; color: var(--mut); font-weight: 600; }
+
   .dots {
-    display: flex; gap: 8px; align-items: center;
-    padding: 6px 12px; border-radius: 999px;
-    background: var(--pill); border: 1px solid var(--border);
-    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    position: fixed; bottom: calc(env(safe-area-inset-bottom, 0px) + 22px);
+    left: 50%; transform: translateX(-50%);
+    z-index: 30; display: flex; gap: 8px; align-items: center;
+    padding: 8px 14px; border-radius: 999px;
+    background: var(--pill); border: 1px solid var(--line);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
   }
   .dot {
     width: 8px; height: 8px; border-radius: 50%; border: 0; padding: 0;
-    background: var(--muted); cursor: pointer;
-    transition: transform 0.25s, background-color 0.25s;
+    background: var(--mut); opacity: 0.38; cursor: pointer;
+    transition: transform 0.25s ease, opacity 0.25s ease, background 0.25s ease;
   }
   .dot.on {
-    background: var(--gold); transform: scale(1.45);
+    opacity: 1; transform: scale(1.4); background: var(--accent-word, var(--gold));
   }
-  .sound-pill {
-    position: fixed; bottom: 18px; left: 18px; z-index: 30;
-  }
-  .sound-pill[hidden] { display: none !important; }
-  .toast {
-    position: fixed; top: 64px; left: 50%; transform: translateX(-50%);
-    z-index: 40; padding: 7px 14px; border-radius: 999px;
-    background: var(--pill); border: 1px solid var(--border);
-    font-size: 12px; font-weight: 600; color: var(--gold);
-    opacity: 0; pointer-events: none; transition: opacity 0.25s;
-  }
-  .toast.show { opacity: 1; }
+  .hidden { display: none !important; }
 </style>
 </head>
 <body>
-<main class="stage">
-  <div class="shape-tag" id="shape-tag">1 / 10 · Heart</div>
-
-  <div class="top-controls">
-    <button class="pill" id="btn-theme" type="button">Paper</button>
-    <button class="pill" id="btn-play" type="button">Pause</button>
-    <button class="pill" id="btn-replay" type="button">Replay</button>
-  </div>
-
   <canvas id="cv"></canvas>
-
   <div class="caption" id="caption" aria-live="polite"></div>
 
-  <button class="pill accent sound-pill" id="btn-sound" type="button" hidden>♪ Tap for sound</button>
-
-  <div class="bottom-bar">
-    <div class="dots" id="dots" role="tablist" aria-label="Lyric shapes"></div>
+  <div class="top-left">
+    <span class="pill tag" id="shape-tag">1 / 10 · Heart</span>
+    <button class="pill" id="btn-sound" type="button">♪ Tap for sound</button>
   </div>
 
-  <div class="toast" id="toast"></div>
-</main>
+  <div class="top-right">
+    <button class="pill" id="btn-play" type="button">Pause</button>
+    <button class="pill" id="btn-replay" type="button">Replay</button>
+    <button class="pill" id="btn-theme" type="button">Paper</button>
+  </div>
+
+  <div class="dots" id="dots" aria-label="Jump to lyric line"></div>
 
 <script>
 (() => {
-  // === AUDIO & LYRIC SYNC CONFIG ===
-  // Place song.mp3 in the same folder as index.html on GitHub.
-  // Timestamps below match the vocal entry from 0.00s of your cut MP3.
   const AUDIO_SRC = './song.mp3';
-  const LYRIC_OFFSET_SEC = 0;
+  const LYRIC_OFFSET_SEC = 0.35; // Slight lead so words land on the vocal beat
+  const TRACK_END_SEC = 31.16;
 
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d');
+  const captionEl = document.getElementById('caption');
+  const shapeTag = document.getElementById('shape-tag');
+  const dotsEl = document.getElementById('dots');
+  const btnSound = document.getElementById('btn-sound');
+  const btnPlay = document.getElementById('btn-play');
+  const btnReplay = document.getElementById('btn-replay');
+  const btnTheme = document.getElementById('btn-theme');
+
+  // Exact word-by-word timestamps from estimated_lyrics_timestamps.txt
+  // Bespoke color moods per shape for an emotional visual journey
   const CUES = [
-    { t: 0.40,  text: "छोड़ कै नै चाल पड़या तूं", shape: "Heart",         id: "heart",     hold: true },
-    { t: 3.70,  text: "तोड़ कै नै चाल पड़या तूं", shape: "Crescent Moon", id: "moon",      hold: true },
-    { t: 7.00,  text: "बण काली रात छावेगी",       shape: "Butterfly",     id: "butterfly" },
-    { t: 10.10, text: "तन्नै मेरी याद आवैगी",     shape: "Rose",          id: "rose" },
-    { t: 13.20, text: "के प्यार इसा मिलना नहीं",   shape: "Lotus",         id: "lotus" },
-    { t: 16.40, text: "कौण मेरे जिसा चावैगी",     shape: "Teardrop",      id: "drop" },
-    { t: 19.60, text: "छोड़ कै नै चाल पड़या तूं", shape: "Star",          id: "star",      hold: true },
-    { t: 22.90, text: "तन्नै मेरी याद आवैगी",     shape: "Winged Heart",  id: "winged" },
-    { t: 26.00, text: "कै तन्नै मेरी याद आवैगी",  shape: "Spiral",        id: "spiral" },
-    { t: 29.10, text: "तन्नै मेरी याद आवैगी",     shape: "Lantern",       id: "lantern" }
+    {
+      t: 0.60, shape: "Heart", id: "heart",
+      dark: ['#fff3c4', '#ffbe55', '#8c4b14'], paper: ['#c9184a', '#8f1d45', '#3d1024'],
+      glow: 'rgba(255, 198, 92, 0.24)', wordDark: '#ffe08a', wordPaper: '#c9184a',
+      text: "छोड़ कै नै चाल पड़या तूं",
+      words: [
+        [0.60, 1.15, "छोड़"], [1.15, 1.55, "कै"], [1.55, 1.95, "नै"],
+        [1.95, 2.65, "चाल"], [2.65, 3.35, "पड़या"], [3.35, 4.20, "तूं"]
+      ]
+    },
+    {
+      t: 4.40, shape: "Crescent Moon", id: "moon",
+      dark: ['#e0f2fe', '#7dd3fc', '#1e3a8a'], paper: ['#1d4ed8', '#3730a3', '#1e1b4b'],
+      glow: 'rgba(125, 211, 252, 0.22)', wordDark: '#bae6fd', wordPaper: '#1d4ed8',
+      text: "तोड़ कै नै चाल पड़या तूं",
+      words: [
+        [4.40, 4.95, "तोड़"], [4.95, 5.30, "कै"], [5.30, 5.65, "नै"],
+        [5.65, 6.35, "चाल"], [6.35, 7.05, "पड़या"], [7.05, 7.90, "तूं"]
+      ]
+    },
+    {
+      t: 8.10, shape: "Butterfly", id: "butterfly",
+      dark: ['#fde68a', '#f472b6', '#581c87'], paper: ['#9d174d', '#6d28d9', '#2e1065'],
+      glow: 'rgba(244, 114, 182, 0.22)', wordDark: '#fbcfe8', wordPaper: '#9d174d',
+      text: "बण काली रात छावेगी",
+      words: [
+        [8.10, 8.45, "बण"], [8.45, 9.15, "काली"],
+        [9.15, 9.90, "रात"], [9.90, 11.50, "छावेगी"]
+      ]
+    },
+    {
+      t: 11.70, shape: "Rose", id: "rose",
+      dark: ['#ffe4e6', '#fb7185', '#881337'], paper: ['#be123c', '#9f1239', '#4c0519'],
+      glow: 'rgba(251, 113, 133, 0.24)', wordDark: '#fecdd3', wordPaper: '#be123c',
+      text: "तन्नै मेरी याद आवैगी",
+      words: [
+        [11.70, 12.20, "तन्नै"], [12.20, 12.75, "मेरी"],
+        [12.75, 13.45, "याद"], [13.45, 15.30, "आवैगी"]
+      ]
+    },
+    {
+      t: 15.50, shape: "Lotus", id: "lotus",
+      dark: ['#fce7f3', '#f0abfc', '#701a75'], paper: ['#a21caf', '#86198f', '#4a044e'],
+      glow: 'rgba(240, 171, 252, 0.22)', wordDark: '#f5d0fe', wordPaper: '#a21caf',
+      text: "के प्यार इसा मिलना नहीं",
+      words: [
+        [15.50, 15.85, "के"], [15.85, 16.55, "प्यार"], [16.55, 17.15, "इसा"],
+        [17.15, 17.85, "मिलना"], [17.85, 18.70, "नहीं"]
+      ]
+    },
+    {
+      t: 18.90, shape: "Teardrop", id: "drop",
+      dark: ['#cffafe', '#38bdf8', '#0c4a6e'], paper: ['#0369a1', '#075985', '#082f49'],
+      glow: 'rgba(56, 189, 248, 0.22)', wordDark: '#bae6fd', wordPaper: '#0369a1',
+      text: "कौण मेरे जिसा चावैगी",
+      words: [
+        [18.90, 19.50, "कौण"], [19.50, 20.05, "मेरे"],
+        [20.05, 20.65, "जिसा"], [20.65, 22.00, "चावैगी"]
+      ]
+    },
+    {
+      t: 22.10, shape: "Star", id: "star",
+      dark: ['#fef9c3', '#facc15', '#854d0e'], paper: ['#b45309', '#92400e', '#451a03'],
+      glow: 'rgba(250, 204, 21, 0.22)', wordDark: '#fef08a', wordPaper: '#b45309',
+      text: "छोड़ कै नै चाल पड़या तूं",
+      words: [
+        [22.10, 22.60, "छोड़"], [22.60, 22.95, "कै"], [22.95, 23.30, "नै"],
+        [23.30, 23.85, "चाल"], [23.85, 24.45, "पड़या"], [24.45, 25.10, "तूं"]
+      ]
+    },
+    {
+      t: 25.20, shape: "Winged Heart", id: "winged",
+      dark: ['#ffedd5', '#fb923c', '#7c2d12'], paper: ['#c2410c', '#9a3412', '#431407'],
+      glow: 'rgba(251, 146, 60, 0.24)', wordDark: '#fed7aa', wordPaper: '#c2410c',
+      text: "तन्नै मेरी याद आवैगी",
+      words: [
+        [25.20, 25.65, "तन्नै"], [25.65, 26.10, "मेरी"],
+        [26.10, 26.65, "याद"], [26.65, 27.80, "आवैगी"]
+      ]
+    },
+    {
+      t: 27.90, shape: "Spiral", id: "spiral",
+      dark: ['#ede9fe', '#a78bfa', '#4c1d95'], paper: ['#6d28d9', '#5b21b6', '#2e1065'],
+      glow: 'rgba(167, 139, 250, 0.22)', wordDark: '#ddd6fe', wordPaper: '#6d28d9',
+      text: "कै तन्नै मेरी याद आवैगी",
+      words: [
+        [27.90, 28.15, "कै"], [28.15, 28.50, "तन्नै"], [28.50, 28.80, "मेरी"],
+        [28.80, 29.20, "याद"], [29.20, 30.10, "आवैगी"]
+      ]
+    },
+    {
+      t: 30.10, shape: "Lantern", id: "lantern",
+      dark: ['#fef3c7', '#fbbf24', '#78350f'], paper: ['#b45309', '#c2410c', '#451a03'],
+      glow: 'rgba(251, 191, 36, 0.26)', wordDark: '#fde68a', wordPaper: '#b45309',
+      text: "तन्नै मेरी याद आवैगी",
+      words: [
+        [30.10, 30.35, "तन्नै"], [30.35, 30.55, "मेरी"],
+        [30.55, 30.80, "याद"], [30.80, 31.16, "आवैगी"]
+      ]
+    }
   ];
 
-  const $ = (id) => document.getElementById(id);
-  const cv = $('cv'), ctx = cv.getContext('2d');
-  const captionEl = $('caption'), shapeTag = $('shape-tag'), dotsEl = $('dots');
-  const btnPlay = $('btn-play'), btnReplay = $('btn-replay'), btnTheme = $('btn-theme'), btnSound = $('btn-sound');
-  const toastEl = $('toast');
-
-  let W = 0, H = 0, DPR = 1;
+  // State
+  let W = 0, H = 0, dpr = 1;
   let paper = false;
   let playing = true;
   let activeIdx = 0;
   let prevIdx = -1;
-  let fadeT = 1;          // 0..1 crossfade progress between shapes
+  let fadeT = 1;
+  let clockBase = 0;
+  let clockStart = performance.now();
   let lastFrame = performance.now();
-  let toastTimer = 0;
-
-  // Clock state
-  let audio = null;
-  let audioReady = false;
   let audioUnlocked = false;
-  let baseAudioSec = 0;
-  let clockStartMs = performance.now();
-
-  // Offscreen shape buffers (10 cached canvases)
+  let audioFailed = false;
   const shapeCache = new Map();
-  const WORD_FONT = "700 13px 'Noto Sans Devanagari', 'Inter', system-ui, sans-serif";
 
-  // Soft ambient dust motes
-  const motes = Array.from({ length: 42 }, () => ({
-    x: Math.random(), y: Math.random(),
-    r: 0.8 + Math.random() * 1.8,
-    vy: 0.008 + Math.random() * 0.018,
-    vx: (Math.random() - 0.5) * 0.008,
-    a: 0.15 + Math.random() * 0.35
-  }));
+  // Audio setup (safe for both GitHub Pages and preview without song.mp3)
+  const audio = new Audio(AUDIO_SRC);
+  audio.preload = 'auto';
+  audio.playsInline = true;
+  audio.addEventListener('error', () => {
+    audioFailed = true;
+    btnSound.classList.add('hidden');
+  });
 
-  function toast(msg) {
-    toastEl.textContent = msg;
-    toastEl.classList.add('show');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1500);
+  function unlockAudio(tryPlay) {
+    if (audioFailed) return;
+    audioUnlocked = true;
+    btnSound.classList.add('hidden');
+    if (tryPlay && playing) {
+      const target = Math.max(0, Math.min(TRACK_END_SEC, getRawTime()));
+      try { audio.currentTime = target; } catch (_) {}
+      audio.play().catch(() => {
+        audioUnlocked = false;
+        btnSound.classList.remove('hidden');
+      });
+    }
   }
 
-  function resize() {
-    DPR = Math.min(window.devicePixelRatio || 1, 2);
-    W = window.innerWidth;
-    H = window.innerHeight;
-    cv.width = Math.max(1, Math.floor(W * DPR));
-    cv.height = Math.max(1, Math.floor(H * DPR));
-    cv.style.width = W + 'px';
-    cv.style.height = H + 'px';
-    shapeCache.clear();
+  function getRawTime() {
+    if (audioUnlocked && !audioFailed && !audio.paused && audio.readyState >= 2) {
+      return audio.currentTime;
+    }
+    if (!playing) return clockBase;
+    return clockBase + (performance.now() - clockStart) / 1000;
   }
-  window.addEventListener('resize', resize);
 
-  // Build clickable indicator dots
-  CUES.forEach((c, i) => {
+  function getSongTime() {
+    const t = getRawTime() + LYRIC_OFFSET_SEC;
+    return t % (TRACK_END_SEC + 0.8);
+  }
+
+  function setClock(sec) {
+    const clamped = Math.max(0, Math.min(TRACK_END_SEC, sec));
+    clockBase = clamped;
+    clockStart = performance.now();
+    if (audioUnlocked && !audioFailed) {
+      try { audio.currentTime = clamped; } catch (_) {}
+    }
+  }
+
+  // Build navigation dots
+  const dotEls = CUES.map((c, i) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'dot' + (i === 0 ? ' on' : '');
@@ -234,235 +311,142 @@
       jumpToCue(i);
     });
     dotsEl.appendChild(b);
+    return b;
   });
-  const dotEls = [...dotsEl.querySelectorAll('.dot')];
 
-  // Safe ./song.mp3 binding (works both on GitHub Pages and without the file in preview)
-  function initAudio() {
-    try {
-      audio = new Audio(AUDIO_SRC);
-      audio.preload = 'auto';
-      audio.playsInline = true;
-      audio.addEventListener('canplaythrough', () => { audioReady = true; });
-      audio.addEventListener('error', () => {
-        audioReady = false;
-        btnSound.hidden = true;
-      });
-      // Attempt autoplay; if blocked, show Tap for sound pill
-      const p = audio.play();
-      if (p && typeof p.then === 'function') {
-        p.then(() => { audioUnlocked = true; btnSound.hidden = true; })
-         .catch(() => { btnSound.hidden = false; });
-      }
-    } catch (_) {
-      audio = null;
-    }
-  }
+  // Soft ambient dust motes
+  const motes = Array.from({ length: 52 }, () => ({
+    x: Math.random(), y: Math.random(),
+    r: 0.8 + Math.random() * 2.0,
+    vy: 0.008 + Math.random() * 0.02,
+    vx: (Math.random() - 0.5) * 0.01,
+    a: 0.14 + Math.random() * 0.36
+  }));
 
-  function unlockAudio(seekToCurrent = false) {
-    if (!audio || audioUnlocked) return;
-    if (seekToCurrent) {
-      const target = Math.max(0, getRawAudioTime());
-      try { audio.currentTime = target; } catch (_) {}
-    }
-    audio.play().then(() => {
-      audioUnlocked = true;
-      btnSound.hidden = true;
-    }).catch(() => {});
-  }
+  // Interactive luminous tap ripples
+  const ripples = [];
 
-  function getRawAudioTime() {
-    if (audio && audioUnlocked && !audio.paused && !audio.ended) {
-      return audio.currentTime;
-    }
-    if (!playing) return baseAudioSec;
-    return baseAudioSec + (performance.now() - clockStartMs) / 1000;
-  }
+  // Floating words that gently lift & zoom out from the active shape
+  const flyingWords = [];
+  let lastWordKey = '';
 
-  function getSongTime() {
-    return getRawAudioTime() + LYRIC_OFFSET_SEC;
-  }
-
-  function setClock(rawAudioSec) {
-    baseAudioSec = Math.max(0, rawAudioSec);
-    clockStartMs = performance.now();
-    if (audio) {
-      try { audio.currentTime = baseAudioSec; } catch (_) {}
-      if (playing && audioUnlocked) audio.play().catch(() => {});
-    }
-  }
-
-  function jumpToCue(i) {
-    const idx = Math.max(0, Math.min(CUES.length - 1, i));
-    const targetAudio = Math.max(0, CUES[idx].t - LYRIC_OFFSET_SEC);
-    setClock(targetAudio);
-    setActiveCue(idx);
-    unlockAudio(true);
-  }
-
-  function setActiveCue(idx) {
-    if (idx === activeIdx && captionEl.childNodes.length) return;
-    prevIdx = activeIdx;
-    activeIdx = idx;
-    fadeT = 0;
-
-    const c = CUES[idx];
-    shapeTag.textContent = `${idx + 1} / ${CUES.length} · ${c.shape}`;
-    dotEls.forEach((d, k) => d.classList.toggle('on', k === idx));
-
-    const words = c.text.split(/\s+/).filter(Boolean);
-    captionEl.innerHTML = words.map((w) => `<span class="w">${w}</span>`).join(' ');
-    console.log(`[Words Portrait] Playing line ${idx + 1}/${CUES.length}: "${c.text}"`);
-  }
-
-  function updateWordHighlight(songTime) {
-    const c = CUES[activeIdx];
-    const nx = CUES[activeIdx + 1];
-    const start = c.t;
-    const end = nx ? nx.t : c.t + 4.2;
-    const spans = captionEl.querySelectorAll('.w');
-    if (!spans.length) return;
-
-    const gap = Math.max(0.8, end - start);
-    let kNow = 0;
-    if (c.hold && spans.length > 1) {
-      // Deliver earlier words slightly quicker, then pause/hold on the final "तूं"
-      const leadSpan = gap * 0.62;
-      const elapsed = Math.max(0, songTime - start);
-      if (elapsed >= leadSpan) {
-        kNow = spans.length - 1;
-      } else {
-        kNow = Math.min(spans.length - 2, Math.floor((elapsed / leadSpan) * (spans.length - 1)));
-      }
-    } else {
-      const span = Math.max(0.6, gap * 0.88);
-      const prog = Math.max(0, (songTime - start) / span) * spans.length;
-      kNow = Math.min(spans.length - 1, Math.floor(prog));
-    }
-
-    spans.forEach((el, k) => {
-      el.classList.toggle('done', k < kNow);
-      el.classList.toggle('active', k === kNow && songTime >= start);
+  function spawnFlyingWord(word, isMain) {
+    const angle = (Math.random() - 0.5) * Math.PI * 1.4 - Math.PI / 2;
+    const speed = isMain ? 18 + Math.random() * 14 : 28 + Math.random() * 20;
+    flyingWords.push({
+      text: word,
+      x: (Math.random() - 0.5) * 40,
+      y: (Math.random() - 0.5) * 30,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 10,
+      life: 0,
+      maxLife: isMain ? 1.85 : 1.5,
+      size: isMain ? 30 : 22,
+      rot: (Math.random() - 0.5) * 0.14
     });
+    if (flyingWords.length > 18) flyingWords.shift();
   }
 
-  // Draw one of the 10 silhouettes onto a context centered at (0,0) with radius s
-  function drawSilhouettePath(c, id, s) {
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth || 800;
+    H = window.innerHeight || 600;
+    cv.width = Math.max(1, Math.floor(W * dpr));
+    cv.height = Math.max(1, Math.floor(H * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    shapeCache.clear();
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  function traceShape(c, id, s) {
     c.beginPath();
-    switch (id) {
-      case 'heart':
-        c.moveTo(0, s * 0.78);
-        c.bezierCurveTo(s * 1.45, -s * 0.1, s * 0.78, -s * 1.05, 0, -s * 0.35);
-        c.bezierCurveTo(-s * 0.78, -s * 1.05, -s * 1.45, -s * 0.1, 0, s * 0.78);
-        break;
-      case 'moon':
-        c.arc(-s * 0.1, 0, s * 0.85, 0, Math.PI * 2);
-        c.moveTo(s * 0.25 + s * 0.72, -s * 0.1);
-        c.arc(s * 0.25, -s * 0.1, s * 0.72, 0, Math.PI * 2, true);
-        break;
-      case 'butterfly':
-        c.moveTo(0, -s * 0.1);
-        c.bezierCurveTo(s * 0.5, -s * 1.0, s * 1.25, -s * 0.55, s * 0.7, s * 0.05);
-        c.bezierCurveTo(s * 1.0, s * 0.55, s * 0.45, s * 0.95, 0, s * 0.3);
-        c.bezierCurveTo(-s * 0.45, s * 0.95, -s * 1.0, s * 0.55, -s * 0.7, s * 0.05);
-        c.bezierCurveTo(-s * 1.25, -s * 0.55, -s * 0.5, -s * 1.0, 0, -s * 0.1);
-        break;
-      case 'rose':
-        for (let a = 0; a <= Math.PI * 2 + 0.05; a += 0.06) {
-          const r = s * (0.58 + 0.28 * Math.cos(5 * a));
-          const x = Math.cos(a) * r, y = Math.sin(a) * r;
-          a === 0 ? c.moveTo(x, y) : c.lineTo(x, y);
-        }
-        break;
-      case 'lotus':
-        for (let p = 0; p < 7; p++) {
-          const ang = (p / 7) * Math.PI * 2 - Math.PI / 2;
-          const x1 = Math.cos(ang) * s * 0.92, y1 = Math.sin(ang) * s * 0.92;
-          const cx1 = Math.cos(ang - 0.35) * s * 0.55, cy1 = Math.sin(ang - 0.35) * s * 0.55;
-          const cx2 = Math.cos(ang + 0.35) * s * 0.55, cy2 = Math.sin(ang + 0.35) * s * 0.55;
-          c.moveTo(0, 0);
-          c.quadraticCurveTo(cx1, cy1, x1, y1);
-          c.quadraticCurveTo(cx2, cy2, 0, 0);
-        }
-        break;
-      case 'drop':
-        c.moveTo(0, -s * 0.95);
-        c.bezierCurveTo(s * 0.75, -s * 0.1, s * 0.85, s * 0.85, 0, s * 0.9);
-        c.bezierCurveTo(-s * 0.85, s * 0.85, -s * 0.75, -s * 0.1, 0, -s * 0.95);
-        break;
-      case 'star':
-        for (let i = 0; i < 10; i++) {
-          const ang = (i * Math.PI) / 5 - Math.PI / 2;
-          const r = i % 2 === 0 ? s * 0.92 : s * 0.4;
-          const x = Math.cos(ang) * r, y = Math.sin(ang) * r;
-          i === 0 ? c.moveTo(x, y) : c.lineTo(x, y);
-        }
-        c.closePath();
-        break;
-      case 'winged':
-        c.moveTo(0, s * 0.55);
-        c.bezierCurveTo(s * 0.65, s * 0.05, s * 1.15, -s * 0.45, s * 1.25, -s * 0.7);
-        c.bezierCurveTo(s * 0.65, -s * 0.55, s * 0.35, -s * 0.65, 0, -s * 0.25);
-        c.bezierCurveTo(-s * 0.35, -s * 0.65, -s * 0.65, -s * 0.55, -s * 1.25, -s * 0.7);
-        c.bezierCurveTo(-s * 1.15, -s * 0.45, -s * 0.65, s * 0.05, 0, s * 0.55);
-        break;
-      case 'spiral':
-        c.arc(0, 0, s * 0.85, 0, Math.PI * 2);
-        c.moveTo(s * 0.52, 0);
-        c.arc(0, 0, s * 0.52, 0, Math.PI * 2, true);
-        c.moveTo(s * 0.26, 0);
-        c.arc(0, 0, s * 0.26, 0, Math.PI * 2);
-        break;
-      case 'lantern':
-      default:
-        c.roundRect(-s * 0.5, -s * 0.68, s, s * 1.36, s * 0.28);
-        break;
+    if (id === 'heart') {
+      c.moveTo(0, s * 0.78);
+      c.bezierCurveTo(s * 1.15, s * 0.12, s * 0.95, -s * 0.82, 0, -s * 0.25);
+      c.bezierCurveTo(-s * 0.95, -s * 0.82, -s * 1.15, s * 0.12, 0, s * 0.78);
+    } else if (id === 'moon') {
+      c.arc(0, 0, s * 0.72, 0.35 * Math.PI, 1.65 * Math.PI, false);
+      c.bezierCurveTo(-s * 0.15, -s * 0.42, -s * 0.15, s * 0.42, Math.cos(0.35 * Math.PI) * s * 0.72, Math.sin(0.35 * Math.PI) * s * 0.72);
+    } else if (id === 'butterfly') {
+      c.moveTo(0, -s * 0.15);
+      c.bezierCurveTo(s * 0.5, -s * 0.95, s * 1.15, -s * 0.45, s * 0.58, s * 0.05);
+      c.bezierCurveTo(s * 0.95, s * 0.42, s * 0.45, s * 0.9, 0, s * 0.32);
+      c.bezierCurveTo(-s * 0.45, s * 0.9, -s * 0.95, s * 0.42, -s * 0.58, s * 0.05);
+      c.bezierCurveTo(-s * 1.15, -s * 0.45, -s * 0.5, -s * 0.95, 0, -s * 0.15);
+    } else if (id === 'rose' || id === 'lotus') {
+      const petals = id === 'rose' ? 6 : 8;
+      for (let i = 0; i < petals; i++) {
+        const a = (i / petals) * Math.PI * 2 - Math.PI / 2;
+        const r = s * (id === 'rose' ? 0.76 : 0.78);
+        c.moveTo(0, 0);
+        c.quadraticCurveTo(Math.cos(a - 0.38) * r * 0.9, Math.sin(a - 0.38) * r * 0.9, Math.cos(a) * r, Math.sin(a) * r);
+        c.quadraticCurveTo(Math.cos(a + 0.38) * r * 0.9, Math.sin(a + 0.38) * r * 0.9, 0, 0);
+      }
+    } else if (id === 'drop') {
+      c.moveTo(0, -s * 0.85);
+      c.bezierCurveTo(s * 0.78, s * 0.05, s * 0.78, s * 0.85, 0, s * 0.85);
+      c.bezierCurveTo(-s * 0.78, s * 0.85, -s * 0.78, s * 0.05, 0, -s * 0.85);
+    } else if (id === 'star') {
+      for (let i = 0; i < 10; i++) {
+        const a = (i * Math.PI) / 5 - Math.PI / 2;
+        const r = i % 2 === 0 ? s * 0.82 : s * 0.38;
+        if (i === 0) c.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+        else c.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+    } else if (id === 'winged') {
+      c.moveTo(0, s * 0.55);
+      c.bezierCurveTo(s * 0.65, s * 0.12, s * 1.15, -s * 0.62, s * 0.35, -s * 0.52);
+      c.quadraticCurveTo(0, -s * 0.35, 0, -s * 0.15);
+      c.quadraticCurveTo(0, -s * 0.35, -s * 0.35, -s * 0.52);
+      c.bezierCurveTo(-s * 1.15, -s * 0.62, -s * 0.65, s * 0.12, 0, s * 0.55);
+    } else if (id === 'spiral') {
+      c.arc(0, 0, s * 0.72, 0, Math.PI * 2);
+    } else {
+      // Lantern
+      c.roundRect(-s * 0.44, -s * 0.68, s * 0.88, s * 1.32, s * 0.28);
     }
+    c.closePath();
   }
 
-  // Build and cache a word-filled shape offscreen canvas
   function getShapeCanvas(idx) {
-    const key = `${idx}_${paper ? 'p' : 'd'}`;
+    const key = `${idx}-${paper ? 'p' : 'd'}-${Math.round(Math.min(W, H))}`;
     if (shapeCache.has(key)) return shapeCache.get(key);
 
     const cue = CUES[idx];
-    const size = Math.max(120, Math.min(W || 0, H || 0) * 0.58);
-    const pad = Math.max(1, Math.ceil(size * 2.4));
+    const size = Math.max(120, Math.round(Math.min(W, H) * 0.62));
+    const s = size * 0.46;
     const off = document.createElement('canvas');
-    off.width = pad; off.height = pad;
+    off.width = size; off.height = size;
     const oc = off.getContext('2d');
 
-    const cx = pad / 2, cy = pad / 2;
-    const s = size * 0.42;
-
     oc.save();
-    oc.translate(cx, cy);
-    drawSilhouettePath(oc, cue.id, s);
-    oc.clip(cue.id === 'moon' || cue.id === 'spiral' ? 'evenodd' : 'nonzero');
+    oc.translate(size / 2, size / 2);
 
-    // Soft internal gradient fill so the silhouette is always crisp and luminous
+    // Clip to silhouette and fill softly with Devanagari lyric words
+    traceShape(oc, cue.id, s);
     const g = oc.createRadialGradient(0, -s * 0.2, s * 0.08, 0, 0, s * 1.25);
-    if (paper) {
-      g.addColorStop(0, '#c9184a');
-      g.addColorStop(0.55, '#8f1d45');
-      g.addColorStop(1, '#3d1024');
-    } else {
-      g.addColorStop(0, '#fff3c4');
-      g.addColorStop(0.45, '#ffbe55');
-      g.addColorStop(1, '#8c4b14');
-    }
-
+    const palette = paper ? cue.paper : cue.dark;
+    g.addColorStop(0, palette[0]);
+    g.addColorStop(0.55, palette[1]);
+    g.addColorStop(1, palette[2]);
     oc.fillStyle = g;
-    oc.font = WORD_FONT;
-    oc.textBaseline = 'middle';
-    const textUnit = cue.text + '   ';
-    const tw = oc.measureText(textUnit).width || 120;
-    const rowH = 18;
-    for (let y = -s * 1.3; y <= s * 1.3; y += rowH) {
-      const offset = ((Math.round(y / rowH) * 37) % Math.max(1, Math.floor(tw)));
-      for (let x = -s * 1.6 - offset; x < s * 1.6; x += tw) {
-        oc.fillText(textUnit, x, y);
-      }
+    oc.save();
+    oc.globalAlpha = paper ? 0.22 : 0.28;
+    oc.fill();
+    oc.restore();
+
+    oc.clip();
+    oc.font = `700 ${Math.max(11, Math.round(size * 0.036))}px 'Noto Sans Devanagari', 'Inter', sans-serif`;
+    oc.fillStyle = g;
+    oc.globalAlpha = paper ? 0.72 : 0.78;
+    const phrase = `${cue.text}  ·  `;
+    const stepY = Math.max(15, Math.round(size * 0.048));
+    for (let y = -size / 2; y < size / 2 + stepY; y += stepY) {
+      const offset = ((y / stepY) % 2) * -42;
+      let line = '';
+      for (let k = 0; k < 6; k++) line += phrase;
+      oc.fillText(line, -size / 2 + offset, y);
     }
     oc.restore();
 
@@ -470,104 +454,213 @@
     return off;
   }
 
+  function applyCue(idx) {
+    if (idx === activeIdx && captionEl.children.length > 0) return;
+    prevIdx = activeIdx;
+    activeIdx = idx;
+    fadeT = 0;
+    const c = CUES[idx];
+    shapeTag.textContent = `${idx + 1} / ${CUES.length} · ${c.shape}`;
+    dotEls.forEach((d, k) => d.classList.toggle('on', k === idx));
+    document.documentElement.style.setProperty('--accent-word', paper ? c.wordPaper : c.wordDark);
+    document.documentElement.style.setProperty('--accent-glow', c.glow);
+    captionEl.innerHTML = c.words.map((w) => `<span class="w">${w[2]}</span>`).join(' ');
+  }
+
+  function jumpToCue(idx) {
+    const target = Math.max(0, CUES[idx].t - LYRIC_OFFSET_SEC);
+    setClock(target);
+    applyCue(idx);
+  }
+
+  function updateCaption(t) {
+    const c = CUES[activeIdx];
+    const spans = captionEl.children;
+    for (let i = 0; i < c.words.length && i < spans.length; i++) {
+      const [ws, we] = c.words[i];
+      const sp = spans[i];
+      const isActive = t >= ws && t < we;
+      const isDone = t >= we;
+      sp.classList.toggle('active', isActive);
+      sp.classList.toggle('done', isDone && !isActive);
+    }
+  }
+
   function render(now) {
     requestAnimationFrame(render);
-    const dt = Math.min(0.05, (now - lastFrame) / 1000);
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastFrame) / 1000));
     lastFrame = now;
+    if (W <= 0 || H <= 0) return;
 
-    // Advance deterministic lyric cue (never skips a line)
-    if (playing) {
-      const songTime = getSongTime();
-      const lastCue = CUES[CUES.length - 1];
-      if (songTime > lastCue.t + 4.8 || (audio && audio.ended)) {
-        setClock(0);
-        setActiveCue(0);
-      } else {
-        let idx = 0;
-        for (let i = 0; i < CUES.length; i++) {
-          if (songTime >= CUES[i].t) idx = i;
-          else break;
+    const t = getSongTime();
+
+    // Determine active cue deterministically (never skips a line)
+    let nextIdx = 0;
+    for (let i = 0; i < CUES.length; i++) {
+      if (t >= CUES[i].t) nextIdx = i;
+    }
+    if (nextIdx !== activeIdx) applyCue(nextIdx);
+    updateCaption(t);
+
+    if (fadeT < 1) fadeT = Math.min(1, fadeT + dt / 1.1);
+
+    ctx.clearRect(0, 0, W, H);
+    const curCue = CUES[activeIdx];
+
+    // Curved hover camera orbit (smooth figure-8 pan + gentle zoom sweep)
+    const camPhase = now * 0.00055;
+    const camX = Math.sin(camPhase) * 28;
+    const camY = Math.sin(camPhase * 2) * 14;
+    const camZoom = 1.0 + 0.065 * Math.sin(camPhase * 1.15);
+    const cx = W / 2 + camX;
+    const cy = H * 0.43 + camY;
+
+    // Trigger a word lifting out of the shape on each active lyric timestamp
+    for (let i = 0; i < curCue.words.length; i++) {
+      const [ws, we, wText] = curCue.words[i];
+      if (t >= ws && t < we) {
+        const key = `${activeIdx}-${i}`;
+        if (key !== lastWordKey) {
+          lastWordKey = key;
+          spawnFlyingWord(wText, true);
         }
-        if (idx !== activeIdx) setActiveCue(idx);
+        break;
       }
-      updateWordHighlight(getSongTime());
     }
 
-    fadeT = Math.min(1, fadeT + dt / 1.1);
-    const easeFade = fadeT * fadeT * (3 - 2 * fadeT);
-
-    // Calm 7.2-second breathing scale (zero jitter, zero bumping)
-    const breath = 1.0 + 0.035 * Math.sin((now / 1000) * ((Math.PI * 2) / 7.2));
-
-    ctx.save();
-    ctx.scale(DPR, DPR);
-
-    // Background
-    ctx.fillStyle = paper ? '#fbf2e8' : '#05060b';
-    ctx.fillRect(0, 0, W, H);
-
-    // Soft halo behind shape
-    const cx = W / 2, cy = H * 0.43;
-    const halo = ctx.createRadialGradient(cx, cy, 10, cx, cy, Math.min(W, H) * 0.45);
-    if (paper) {
-      halo.addColorStop(0, 'rgba(201, 24, 74, 0.14)');
-      halo.addColorStop(1, 'rgba(251, 242, 232, 0)');
-    } else {
-      halo.addColorStop(0, 'rgba(255, 198, 92, 0.2)');
-      halo.addColorStop(1, 'rgba(5, 6, 11, 0)');
-    }
+    // Soft mood-colored halo behind shape
+    const halo = ctx.createRadialGradient(cx, cy, 10, cx, cy, Math.min(W, H) * 0.48 * camZoom);
+    halo.addColorStop(0, curCue.glow || 'rgba(255, 198, 92, 0.2)');
+    halo.addColorStop(1, paper ? 'rgba(251, 242, 232, 0)' : 'rgba(5, 6, 11, 0)');
     ctx.fillStyle = halo;
     ctx.fillRect(0, 0, W, H);
 
-    // Drifting ambient dust motes
-    for (const m of motes) {
-      m.y -= m.vy * dt;
-      m.x += m.vx * dt;
-      if (m.y < -0.02) { m.y = 1.02; m.x = Math.random(); }
-      ctx.globalAlpha = m.a;
-      ctx.fillStyle = paper ? '#c9184a' : '#ffe08a';
+    // Subtle circular song progress ring around the silhouette
+    const progress = Math.max(0, Math.min(1, t / TRACK_END_SEC));
+    const ringR = Math.min(W, H) * 0.36 * camZoom;
+    ctx.save();
+    ctx.strokeStyle = paper ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.06)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(cx, cy, ringR, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = paper ? curCue.wordPaper : curCue.wordDark;
+    ctx.globalAlpha = 0.35;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, ringR, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * progress);
+    ctx.stroke();
+
+    // Slowly rotating outer halo ring with orbiting sparkles
+    const orbitAngle = now * 0.00035;
+    const orbitR = ringR * 1.12;
+    ctx.globalAlpha = 0.16;
+    ctx.setLineDash([4, 12]);
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, orbitR, orbitAngle, orbitAngle + Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    for (let k = 0; k < 3; k++) {
+      const a = orbitAngle * 1.8 + (k * Math.PI * 2) / 3;
+      const sx = cx + Math.cos(a) * orbitR;
+      const sy = cy + Math.sin(a) * orbitR;
+      ctx.globalAlpha = 0.45 + 0.35 * Math.sin(now * 0.003 + k * 2.1);
+      ctx.fillStyle = paper ? curCue.wordPaper : curCue.wordDark;
       ctx.beginPath();
-      ctx.arc(m.x * W, m.y * H, m.r, 0, Math.PI * 2);
+      ctx.arc(sx, sy, 2.2, 0, Math.PI * 2);
       ctx.fill();
     }
-    ctx.globalAlpha = 1;
+    ctx.restore();
 
-    // Crossfading word-filled shapes with calm breathing
-    if (W > 0 && H > 0) {
-      if (prevIdx >= 0 && prevIdx !== activeIdx && easeFade < 1) {
-        const prevCv = getShapeCanvas(prevIdx);
-        if (prevCv && prevCv.width > 0 && prevCv.height > 0) {
-          const pw = prevCv.width * breath, ph = prevCv.height * breath;
-          ctx.globalAlpha = 1 - easeFade;
-          ctx.drawImage(prevCv, cx - pw / 2, cy - ph / 2, pw, ph);
-        }
-      }
-
-      const curCv = getShapeCanvas(activeIdx);
-      if (curCv && curCv.width > 0 && curCv.height > 0) {
-        const cw = curCv.width * breath, ch = curCv.height * breath;
-        ctx.globalAlpha = prevIdx >= 0 && prevIdx !== activeIdx ? easeFade : 1;
-        ctx.drawImage(curCv, cx - cw / 2, cy - ch / 2, cw, ch);
-      }
+    // Expanding tap ripples
+    for (let i = ripples.length - 1; i >= 0; i--) {
+      const rp = ripples[i];
+      rp.r += 180 * dt;
+      rp.a -= 0.75 * dt;
+      if (rp.a <= 0) { ripples.splice(i, 1); continue; }
+      ctx.save();
+      ctx.strokeStyle = paper ? curCue.wordPaper : curCue.wordDark;
+      ctx.globalAlpha = rp.a;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
     }
 
+    // Calm 7.2-second breathing scale + gentle floating drift & sway
+    const breath = (1 + 0.036 * Math.sin((now / 7200) * Math.PI * 2)) * camZoom;
+    const floatY = Math.sin(now * 0.0011) * 10;
+    const sway = Math.sin(now * 0.00075) * 0.035;
+    const curImg = getShapeCanvas(activeIdx);
+    const drawW = curImg.width * breath;
+    const drawH = curImg.height * breath;
+
+    // Ease-out crossfade with subtle zoom-in/out morph
+    const easeFade = 1 - Math.pow(1 - fadeT, 3);
+    if (prevIdx >= 0 && prevIdx !== activeIdx && fadeT < 1) {
+      const prevImg = getShapeCanvas(prevIdx);
+      const outScale = 1 + easeFade * 0.1;
+      ctx.save();
+      ctx.translate(cx, cy + floatY);
+      ctx.rotate(-sway * 0.5);
+      ctx.globalAlpha = 1 - easeFade;
+      ctx.drawImage(prevImg, (-drawW * outScale) / 2, (-drawH * outScale) / 2, drawW * outScale, drawH * outScale);
+      ctx.restore();
+    }
+    const inScale = 0.92 + 0.08 * easeFade;
+    ctx.save();
+    ctx.translate(cx, cy + floatY);
+    ctx.rotate(sway);
+    ctx.shadowColor = paper ? curCue.wordPaper : curCue.wordDark;
+    ctx.shadowBlur = paper ? 14 : 26;
+    ctx.globalAlpha = easeFade;
+    ctx.drawImage(curImg, (-drawW * inScale) / 2, (-drawH * inScale) / 2, drawW * inScale, drawH * inScale);
     ctx.restore();
+
+    // Words lifting and zooming outward from the active shape
+    for (let i = flyingWords.length - 1; i >= 0; i--) {
+      const fw = flyingWords[i];
+      fw.life += dt;
+      if (fw.life >= fw.maxLife) { flyingWords.splice(i, 1); continue; }
+      const p = fw.life / fw.maxLife;
+      const easeOut = 1 - Math.pow(1 - p, 2);
+      const scale = 0.72 + easeOut * 1.15;
+      const alpha = p < 0.2 ? p / 0.2 : Math.pow(1 - (p - 0.2) / 0.8, 1.4);
+
+      fw.x += fw.vx * dt;
+      fw.y += fw.vy * dt;
+
+      ctx.save();
+      ctx.translate(cx + fw.x, cy + floatY + fw.y);
+      ctx.rotate(fw.rot + Math.sin(p * Math.PI) * 0.05);
+      ctx.scale(scale, scale);
+      ctx.globalAlpha = alpha * 0.92;
+      ctx.font = `800 ${fw.size}px 'Noto Sans Devanagari', 'Inter', sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.shadowColor = paper ? curCue.wordPaper : curCue.wordDark;
+      ctx.shadowBlur = paper ? 10 : 22;
+      ctx.fillStyle = paper ? curCue.wordPaper : curCue.wordDark;
+      ctx.fillText(fw.text, 0, 0);
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
   }
 
   // Controls
   btnPlay.addEventListener('click', (e) => {
     e.stopPropagation();
+    playing = !playing;
     if (playing) {
-      baseAudioSec = getRawAudioTime();
-      playing = false;
-      if (audio) audio.pause();
-      btnPlay.textContent = 'Play';
-    } else {
-      playing = true;
-      clockStartMs = performance.now();
-      unlockAudio(true);
-      if (audio && audioUnlocked) audio.play().catch(() => {});
+      clockStart = performance.now();
       btnPlay.textContent = 'Pause';
+      if (audioUnlocked && !audioFailed) audio.play().catch(() => {});
+    } else {
+      clockBase = getRawTime();
+      btnPlay.textContent = 'Play';
+      if (!audioFailed) audio.pause();
     }
   });
 
@@ -576,9 +669,8 @@
     playing = true;
     btnPlay.textContent = 'Pause';
     setClock(0);
-    setActiveCue(0);
-    unlockAudio(true);
-    toast('Replaying from Line 1');
+    applyCue(0);
+    if (audioUnlocked && !audioFailed) audio.play().catch(() => {});
   });
 
   btnTheme.addEventListener('click', (e) => {
@@ -586,6 +678,8 @@
     paper = !paper;
     document.body.classList.toggle('paper', paper);
     btnTheme.textContent = paper ? 'Dark' : 'Paper';
+    const c = CUES[activeIdx];
+    document.documentElement.style.setProperty('--accent-word', paper ? c.wordPaper : c.wordDark);
   });
 
   btnSound.addEventListener('click', (e) => {
@@ -593,17 +687,22 @@
     unlockAudio(true);
   });
 
-  cv.addEventListener('click', () => {
+  cv.addEventListener('click', (e) => {
     unlockAudio(true);
+    const rect = cv.getBoundingClientRect();
+    ripples.push({ x: e.clientX - rect.left, y: e.clientY - rect.top, r: 8, a: 0.65 });
   });
 
-  // Boot
-  resize();
-  // Pre-build all 10 shape canvases so transitions never stutter or skip a line
-  for (let i = 0; i < CUES.length; i++) getShapeCanvas(i);
-  setActiveCue(0);
-  setClock(0);
-  initAudio();
+  // Keyboard shortcuts: Space (Play/Pause), R (Replay), Left/Right (Jump), T (Theme)
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space') { e.preventDefault(); btnPlay.click(); }
+    else if (e.key === 'r' || e.key === 'R') btnReplay.click();
+    else if (e.key === 't' || e.key === 'T') btnTheme.click();
+    else if (e.key === 'ArrowRight') jumpToCue((activeIdx + 1) % CUES.length);
+    else if (e.key === 'ArrowLeft') jumpToCue((activeIdx - 1 + CUES.length) % CUES.length);
+  });
+
+  applyCue(0);
   requestAnimationFrame(render);
 })();
 </script>
