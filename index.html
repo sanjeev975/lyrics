@@ -157,15 +157,15 @@
 
   const CUES = [
     { t: 0.40,  text: "छोड़ कै नै चाल पड़या तूं", shape: "Heart",         id: "heart" },
-    { t: 3.10,  text: "तोड़ कै नै चाल पड़या तूं", shape: "Crescent Moon", id: "moon" },
-    { t: 5.80,  text: "बण काली रात छावेगी",       shape: "Butterfly",     id: "butterfly" },
-    { t: 8.50,  text: "तन्नै मेरी याद आवैगी",     shape: "Rose",          id: "rose" },
-    { t: 11.10, text: "के प्यार इसा मिलना नहीं",   shape: "Lotus",         id: "lotus" },
-    { t: 13.70, text: "कौण मेरे जिसा चावैगी",     shape: "Teardrop",      id: "drop" },
-    { t: 16.40, text: "छोड़ कै नै चाल पड़या तूं", shape: "Star",          id: "star" },
-    { t: 19.10, text: "तन्नै मेरी याद आवैगी",     shape: "Winged Heart",  id: "winged" },
-    { t: 21.80, text: "कै तन्नै मेरी याद आवैगी",  shape: "Spiral",        id: "spiral" },
-    { t: 24.50, text: "तन्नै मेरी याद आवैगी",     shape: "Lantern",       id: "lantern" }
+    { t: 4.00,  text: "तोड़ कै नै चाल पड़या तूं", shape: "Crescent Moon", id: "moon" },
+    { t: 7.55,  text: "बण काली रात छावेगी",       shape: "Butterfly",     id: "butterfly" },
+    { t: 11.05, text: "तन्नै मेरी याद आवैगी",     shape: "Rose",          id: "rose" },
+    { t: 14.50, text: "के प्यार इसा मिलना नहीं",   shape: "Lotus",         id: "lotus" },
+    { t: 18.10, text: "कौण मेरे जिसा चावैगी",     shape: "Teardrop",      id: "drop" },
+    { t: 21.65, text: "छोड़ कै नै चाल पड़या तूं", shape: "Star",          id: "star" },
+    { t: 25.25, text: "तन्नै मेरी याद आवैगी",     shape: "Winged Heart",  id: "winged" },
+    { t: 28.70, text: "कै तन्नै मेरी याद आवैगी",  shape: "Spiral",        id: "spiral" },
+    { t: 32.20, text: "तन्नै मेरी याद आवैगी",     shape: "Lantern",       id: "lantern" }
   ];
 
   const $ = (id) => document.getElementById(id);
@@ -323,7 +323,7 @@
     const spans = captionEl.querySelectorAll('.w');
     if (!spans.length) return;
 
-    const span = Math.max(0.5, (end - start) * 0.85);
+    const span = Math.max(0.6, (end - start) * 0.92);
     const prog = Math.max(0, (songTime - start) / span) * spans.length;
     const kNow = Math.min(spans.length - 1, Math.floor(prog));
 
