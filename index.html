@@ -65,6 +65,17 @@
     transform:translate(-50%, -135%); opacity:0; transition:opacity .15s;
   }
   .tip.show { opacity:1; }
+  .guide-ring { position:fixed; z-index:68; border:2px solid #ff8fab; border-radius:14px; box-shadow:0 0 0 4px rgba(255,143,171,.18), 0 0 24px rgba(255,143,171,.45); pointer-events:none; animation:ringPulse 1.6s ease-in-out infinite; transition:all .35s ease; }
+  @keyframes ringPulse { 50% { box-shadow:0 0 0 8px rgba(255,143,171,.08), 0 0 34px rgba(255,143,171,.7); } }
+  .guide { position:fixed; inset:0; z-index:69; pointer-events:none; }
+  .guide-card { position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom,0px) + 64px); transform:translateX(-50%); width:min(92vw,360px); pointer-events:auto;
+    background:rgba(14,16,30,.96); color:#f6ecf0; border:1px solid var(--line); border-radius:18px; padding:16px 18px; backdrop-filter:blur(14px); box-shadow:0 12px 40px rgba(0,0,0,.6); }
+  .guide-step { font:11px ui-monospace,Menlo,monospace; color:#ff8fab; letter-spacing:.08em; text-transform:uppercase; }
+  .guide-card h3 { margin:6px 0 6px; font-size:18px; }
+  .guide-card p { margin:0 0 14px; font-size:14px; line-height:1.5; color:rgba(246,236,240,.85); }
+  .guide-row { display:flex; justify-content:flex-end; gap:10px; }
+  body.lyr-show .help-btn, body.lyr-show .guide, body.lyr-show .guide-ring { display:none !important; }
+  .help-btn { position:fixed; left:12px; bottom:calc(env(safe-area-inset-bottom,0px) + 58px); z-index:75; opacity:1; visibility:visible; background:rgba(20,24,42,.9); border:1px solid var(--line); color:#fff; min-height:34px; min-width:34px; padding:6px 0; text-align:center; font-size:14px; }
   .term { position:fixed; left:0; right:0; bottom:0; height:92px; overflow:hidden; z-index:19; padding:8px 14px;
     display:flex; flex-direction:column; justify-content:flex-end; gap:2px; pointer-events:none;
     font:11.5px/1.45 ui-monospace, Menlo, Consolas, monospace; color:#9fe8b8;
@@ -182,6 +193,19 @@
   </section>
 </main>
 
+  <div class="guide-ring" id="guide-ring" hidden></div>
+  <div class="guide" id="guide" hidden>
+    <div class="guide-card" role="dialog" aria-labelledby="guide-title" aria-live="polite">
+      <div class="guide-step" id="guide-step">Step 1 of 4</div>
+      <h3 id="guide-title"></h3>
+      <p id="guide-text"></p>
+      <div class="guide-row">
+        <button class="chip" id="guide-skip" type="button">Skip</button>
+        <button class="lyr-btn go" id="guide-next" type="button">Next</button>
+      </div>
+    </div>
+  </div>
+  <button class="chip help-btn" id="help-btn" type="button" aria-label="Show the guide">?</button>
   <canvas id="pop" aria-hidden="true"></canvas>
   <div class="lyr-cap" id="lyr-cap" aria-live="polite"></div>
   <button class="lyr-btn go lyr-start" id="lyr-start" type="button">Start lyrics</button>
@@ -672,6 +696,8 @@
 
   function rebuildWithImage(sourceImg) {
     img = sourceImg;
+    window.__photoLoaded = true;
+    if (window.__guideClose) window.__guideClose();
     const P = buildPhoto(sourceImg);
     const M = buildMask(PHOTO_GRID);
     logCode(`buildPhoto(img) + buildMask({ s: ${PHOTO_GRID.s}, rowH: ${PHOTO_GRID.rowH} })`, `${M.count} words`);
@@ -1016,17 +1042,23 @@
   const fixPts = (pts) => pts.map(([u, v]) => [0.5 + (u - 0.5) * S_ / W, 0.46 + (v - 0.46) * 1800 * (S_ / 1440) / H]);
   const HP = fixPts([[.27, .3], [.73, .3], [.5, .66]]), BP = fixPts([[.64, .2], [.75, .34], [.67, .6]]);
   const LP = fixPts([[.4, .3], [.6, .3], [.5, .55]]), RP = fixPts([[.4, .36], [.6, .36], [.5, .5]]);
+  // Order: 1 gold (Heart, Butterfly, Lotus, Rose) · 2 paper (Heart, Butterfly, Lotus) · 3 outline, Auto show only (Heart, Butterfly, Rose) · 4 pink (Heart, Butterfly) · 5 paper (Heart, Butterfly).
+  // Lyrics follows this order and skips the outlines.
   const SLIDES = [
     { name: 'Heart · golden', shape: 'heart', outline: false, colour: 'gold', paper: false, pts: HP },
     { name: 'Butterfly · golden', shape: 'butterfly', outline: false, colour: 'gold', paper: false, flap: true, pts: BP },
-    { name: 'Heart · pink on paper', shape: 'heart', outline: false, colour: 'pink', paper: true, pts: HP },
-    { name: 'Butterfly · pink', shape: 'butterfly', outline: false, colour: 'pink', paper: false, flap: true, pts: BP },
-    { name: 'Heart · pink outline', shape: 'heart', outline: true, colour: 'pink', paper: false, pts: HP },
-    { name: 'Butterfly · pink outline', shape: 'butterfly', outline: true, colour: 'pink', paper: false, flap: true, pts: BP },
     { name: 'Lotus · golden', shape: 'lotus', outline: false, colour: 'gold', paper: false, pts: LP },
-    { name: 'Rose · pink', shape: 'rose', outline: false, colour: 'pink', paper: false, pts: RP },
-    { name: 'Rose · pink on paper', shape: 'rose', outline: false, colour: 'pink', paper: true, pts: RP },
-    { name: 'Lotus · pink outline', shape: 'lotus', outline: true, colour: 'pink', paper: false, pts: LP }
+    { name: 'Rose · golden', shape: 'rose', outline: false, colour: 'gold', paper: false, pts: RP },
+    { name: 'Heart · paper', shape: 'heart', outline: false, colour: 'pink', paper: true, pts: HP },
+    { name: 'Butterfly · paper', shape: 'butterfly', outline: false, colour: 'pink', paper: true, flap: true, pts: BP },
+    { name: 'Lotus · paper', shape: 'lotus', outline: false, colour: 'pink', paper: true, pts: LP },
+    { name: 'Heart · outline', shape: 'heart', outline: true, colour: 'pink', paper: false, pts: HP },
+    { name: 'Butterfly · outline', shape: 'butterfly', outline: true, colour: 'pink', paper: false, flap: true, pts: BP },
+    { name: 'Rose · outline', shape: 'rose', outline: true, colour: 'pink', paper: false, pts: RP },
+    { name: 'Heart · pink', shape: 'heart', outline: false, colour: 'pink', paper: false, pts: HP },
+    { name: 'Butterfly · pink', shape: 'butterfly', outline: false, colour: 'pink', paper: false, flap: true, pts: BP },
+    { name: 'Heart · paper (2)', shape: 'heart', outline: false, colour: 'pink', paper: true, pts: HP },
+    { name: 'Butterfly · paper (2)', shape: 'butterfly', outline: false, colour: 'pink', paper: true, flap: true, pts: BP }
   ];
   const AUTO = window.__auto = { on: false, i: -1, next: -1, steps: [], si: 0, stepT: 0, diving: false, press: false, ptr: null, userUntil: 0 };
   let maskM = null;
@@ -1437,7 +1469,7 @@
     if (!L.length || L.some((l) => l.t === null)) { openPanel('Each line needs a time at the start, like 0:05.63'); return; }
     LYR.cues = L.sort((x, y) => x.t - y.t).map((l) => ({ t: l.t, text: l.text }));
     if (SONG_URL && !LYR.audio) { LYR.audio = new Audio(SONG_URL); LYR.audio.preload = 'auto'; LYR.audio.addEventListener('error', () => { LYR.useAudio = false; }); }
-    LYR.order = SLIDES.map((d, i) => i).filter((i) => !SLIDES[i].outline);
+    LYR.order = SLIDES.map((d, i) => i);   // every shape, outlines included, in list order
     LYR.order.forEach((i) => slideCanvas(SLIDES[i]));      // normally already built in the background
     launch();
   }
@@ -1473,6 +1505,46 @@
   ['dragleave', 'drop'].forEach((ev) => frameEl.addEventListener(ev, (e) => { e.preventDefault(); frameEl.classList.remove('drag'); }));
   frameEl.addEventListener('drop', (e) => loadFile(e.dataTransfer.files[0]));
 })();
+
+  // ===== First-visit guide: four short steps in English =====
+  const GUIDE_STEPS = [
+    { title: 'Upload your photo', text: 'Choose your own picture, and your face will be built from words.', target: 'label[for="file"]' },
+    { title: 'Play the lyrics', text: 'Tap Start lyrics to play the song, with the words appearing in time.', target: '#lyr-start' }
+  ];
+  const guideEl = document.getElementById('guide'), guideRing = document.getElementById('guide-ring');
+  let guideIdx = 0, guideOpen = false;
+  function guideSeen() { try { return localStorage.getItem('wp-guide-seen') === '1'; } catch (_) { return false; } }
+  function guideMarkSeen() { try { localStorage.setItem('wp-guide-seen', '1'); } catch (_) {} }
+  function guideShow(i) {
+    guideIdx = i; guideOpen = true;
+    const st = GUIDE_STEPS[i];
+    document.getElementById('guide-step').textContent = `Step ${i + 1} of ${GUIDE_STEPS.length}`;
+    document.getElementById('guide-title').textContent = st.title;
+    document.getElementById('guide-text').textContent = st.text;
+    document.getElementById('guide-next').textContent = i === GUIDE_STEPS.length - 1 ? 'Done' : 'Next';
+    const el = document.querySelector(st.target);
+    if (el) {
+      const r = el.getBoundingClientRect(), pad = 8;
+      guideRing.style.left = `${r.left - pad}px`; guideRing.style.top = `${r.top - pad}px`;
+      guideRing.style.width = `${r.width + pad * 2}px`; guideRing.style.height = `${r.height + pad * 2}px`;
+      guideRing.hidden = false;
+    } else guideRing.hidden = true;
+    guideEl.hidden = false;
+  }
+  function guideClose() {
+    guideOpen = false; guideEl.hidden = true; guideRing.hidden = true; guideMarkSeen();
+  }
+  function guideNext() {
+    if (guideIdx < GUIDE_STEPS.length - 1) guideShow(guideIdx + 1); else guideClose();
+  }
+  document.getElementById('guide-next').addEventListener('click', guideNext);
+  document.getElementById('guide-skip').addEventListener('click', guideClose);
+  document.getElementById('help-btn').addEventListener('click', () => guideShow(0));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && guideOpen) guideClose(); });
+  window.addEventListener('resize', () => { if (guideOpen) guideShow(guideIdx); });
+  // first visit only, and never once a photo has been uploaded
+  window.__guideClose = guideClose;
+  setTimeout(() => { if (!window.__photoLoaded && !guideOpen) guideShow(0); }, 600);
 </script>
 </body>
 </html>
