@@ -907,8 +907,49 @@
     x.fillStyle = def.paper ? 'rgb(251,242,232)' : 'rgb(5,6,11)'; x.fillRect(0, 0, W, H); x.drawImage(out, 0, 0);
     return (def.lcv = cv);
   }
+  // an uploaded photo: real colours, real shading and edges, shown only through the words
+  function photoColourCanvas() {
+    const c = mk(W, H), x = c.getContext('2d', { willReadFrequently: true });
+    x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
+    const sc = Math.min(W / img.naturalWidth, H / img.naturalHeight), dw = img.naturalWidth * sc, dh = img.naturalHeight * sc;
+    x.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
+    const id = x.getImageData(0, 0, W, H), d = id.data, n = W * H, L = new Float32Array(n);
+    const hist = new Uint32Array(256); let cnt = 0;
+    for (let i = 0; i < n; i++) { const j = i * 4; L[i] = (d[j] * 0.299 + d[j + 1] * 0.587 + d[j + 2] * 0.114) / 255; if (i % 6 === 0) { hist[Math.round(L[i] * 255)]++; cnt++; } }
+    let acc = 0, lo = 0, hi = 255;
+    for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc >= cnt * 0.05) { lo = v / 255; break; } }
+    acc = 0; for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc >= cnt * 0.98) { hi = v / 255; break; } }
+    const span = Math.max(0.1, hi - lo), ss = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+    const cx = W / 2, cy = H / 2, rx = dw / 2, ry = dh / 2, B = [5, 6, 11];
+    for (let y = 0; y < H; y++) {
+      const vy = (y - cy) / ry;
+      for (let xx = 0; xx < W; xx++) {
+        const i = y * W + xx, j = i * 4, vx = (xx - cx) / rx;
+        const l = Math.min(1, Math.max(0, (L[i] - lo) / span));
+        let e = 0;
+        if (xx > 0 && y > 0 && xx < W - 1 && y < H - 1) e = Math.min(1, (Math.abs(L[i + 1] - L[i - 1]) + Math.abs(L[i + W] - L[i - W])) * 5);   // contour
+        const vig = 1 - ss(0.62, 1.02, Math.sqrt(vx * vx + vy * vy));                                                                   // soft oval outline
+        let vis = 0.2 + 0.8 * ss(0.03, 0.55, l); vis = Math.min(1, vis + e * 0.45) * (0.1 + 0.9 * vig);
+        const lm = L[i];
+        for (let k = 0; k < 3; k++) {
+          let v = d[j + k] / 255; v = lm + (v - lm) * 1.3; v = Math.pow(Math.min(1, Math.max(0, v)), 0.88) * 1.25;
+          d[j + k] = Math.min(255, B[k] + (v * 255 - B[k]) * vis);
+        }
+        d[j + 3] = 255;
+      }
+    }
+    x.putImageData(id, 0, 0);
+    if (!maskM) maskM = buildMask();
+    x.globalCompositeOperation = 'destination-in'; x.drawImage(maskM.c, 0, 0); x.globalCompositeOperation = 'source-over';
+    return c;
+  }
   function slideCanvas(def) {
     if (def.cv) return def.cv;
+    if (def.photo && img) {
+      const cv = mk(W, H), x = cv.getContext('2d');
+      x.fillStyle = 'rgb(5,6,11)'; x.fillRect(0, 0, W, H); x.drawImage(photoColourCanvas(), 0, 0);
+      return (def.cv = cv);
+    }
     const keep = [style.colour, style.paper];
     style.colour = def.colour; style.paper = def.paper;
     const out = applyStyle(rawFor(def));
@@ -1015,7 +1056,7 @@
     if (!glApp) { glApp = createWebGL(glc); if (!glApp) return false; }
     show2D(false);
     if (AUTO.on) {
-      const def = { name: 'Your photo', photo: true, colour: 'gold', paper: false, pts: fixPts([[.5, .36], [.5, .5], [.5, .62]]), cv: null };
+      const def = { name: 'Your photo', photo: true, colour: 'orig', paper: false, pts: fixPts([[.5, .36], [.5, .5], [.5, .62]]), cv: null };
       let at = SLIDES.findIndex((q) => q.photo);
       if (at >= 0) SLIDES[at] = def; else at = SLIDES.push(def) - 1;
       const go = () => { if (!goTo(at, 1.4)) setTimeout(go, 150); };
@@ -1063,10 +1104,10 @@
     popC.width = Math.round(innerWidth * d); popC.height = Math.round(innerHeight * d); popX.setTransform(d, 0, 0, d, 0, 0);
   }
   function popMood() {
-    if (style.paper) return { fill: '#3a0f22', glow: 'rgba(255,120,160,.85)' };
-    if (style.colour === 'pink') return { fill: '#ffe3ec', glow: 'rgba(255,110,160,.95)' };
-    if (style.colour === 'gold') return { fill: '#fff0cf', glow: 'rgba(255,190,90,.95)' };
-    return { fill: '#ffffff', glow: 'rgba(255,200,230,.9)' };
+    if (style.paper) return { fill: '#3a0f22', glow: 'rgba(255,120,160,.85)', halo: 'rgba(251,242,232,.9)' };
+    if (style.colour === 'pink') return { fill: '#ffe3ec', glow: 'rgba(255,110,160,.95)', halo: 'rgba(8,4,12,.8)' };
+    if (style.colour === 'gold') return { fill: '#fff0cf', glow: 'rgba(255,190,90,.95)', halo: 'rgba(8,4,6,.8)' };
+    return { fill: '#ffffff', glow: 'rgba(255,200,230,.9)', halo: 'rgba(5,6,12,.8)' };
   }
   function spawnWord(text, scale, o) {
     o = o || {};
@@ -1094,6 +1135,12 @@
       const sc = 0.78 + (1.73 - 0.78) * e;                          // 0.78x to 1.73x
       const al = p < 0.18 ? p / 0.18 : 1 - (p - 0.18) / 0.82;       // quick fade in, gentle fade out
       popX.save();
+      popX.font = `800 ${w.size * sc}px Inter, 'Noto Sans Devanagari', 'Nirmala UI', Mangal, system-ui, sans-serif`;
+      popX.textAlign = 'center'; popX.textBaseline = 'middle'; popX.lineJoin = 'round';
+      popX.globalAlpha = Math.max(0, al) * 0.85;                    // soft dark halo so the word stands clear of the mosaic
+      popX.shadowBlur = 26; popX.shadowColor = mood.halo; popX.strokeStyle = mood.halo; popX.lineWidth = w.size * sc * 0.3;
+      popX.strokeText(w.text, w.x + w.vx * e, w.y + w.vy * e);
+      popX.restore(); popX.save();
       popX.globalAlpha = Math.max(0, al); popX.shadowBlur = 18; popX.shadowColor = mood.glow; popX.fillStyle = mood.fill;
       popX.font = `800 ${w.size * sc}px Inter, 'Noto Sans Devanagari', 'Nirmala UI', Mangal, system-ui, sans-serif`;
       popX.textAlign = 'center'; popX.textBaseline = 'middle';
@@ -1212,7 +1259,7 @@
       const n = LYR.words.length, prog = Math.max(0, (T - cues[LYR.idx].t) / LYR.span * n), kNow = Math.min(n, Math.floor(prog) + 1);
       if (kNow !== LYR.lastK) { for (let k = Math.max(0, LYR.lastK); k < kNow; k++) spawnTwice(LYR.words[k], 1.5); LYR.lastK = kNow; }
     }
-    return [0.5, 0.5, 1, 3];
+    return [0.5, 0.5, 1, performance.now() - LYR.hookT0 < 3600 ? 1.15 : 3];   // slow pull-back over the first 3 seconds
   }
   let preparing = false;
   function openPanel(msg) { lyrText.value = savedText(); lyrStatus.textContent = msg || ''; lyrPanel.hidden = false; }
@@ -1235,6 +1282,8 @@
     lyrPanel.hidden = true; document.body.classList.add('lyr-show'); lyrX.hidden = false;
     lyrStart.textContent = 'Start lyrics';
     if (glApp) { glApp.finish(); goTo(LYR.order[0], 0.8); }
+    if (glApp) Object.assign(glApp.st.cam, { x: 0.5, y: 0.44, z: 5.5 });   // open deep inside the words
+    LYR.hookT0 = performance.now();
     startClock(0);                       // the song starts with the show, words pop on their own times
   }
   lyrStart.addEventListener('click', startLyrics);
