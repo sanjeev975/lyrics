@@ -65,6 +65,14 @@
     transform:translate(-50%, -135%); opacity:0; transition:opacity .15s;
   }
   .tip.show { opacity:1; }
+  .term { position:fixed; left:0; right:0; bottom:0; height:92px; overflow:hidden; z-index:19; padding:8px 14px;
+    display:flex; flex-direction:column; justify-content:flex-end; gap:2px; pointer-events:none;
+    font:11.5px/1.45 ui-monospace, Menlo, Consolas, monospace; color:#9fe8b8;
+    background:linear-gradient(transparent, rgba(5,6,11,.92) 35%); }
+  .term > div { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; animation:termIn .35s ease both; }
+  .term .d { color:#5d6585; }
+  .term .p { color:#ff8fab; }
+  @keyframes termIn { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:none; } }
   .toast {
     position:absolute; bottom:120px; left:50%; transform:translateX(-50%); z-index:30;
     padding:8px 16px; border-radius:999px;
@@ -77,7 +85,7 @@
 </style>
 <style id="style-addon">
   .style-bar { position:absolute; top:58px; left:50%; transform:translateX(-50%); z-index:26; display:flex; flex-wrap:wrap; gap:6px; justify-content:center; width:min(96vw, 900px); }
-  .grp { display:flex; gap:2px; padding:3px; border-radius:999px; background:rgba(20,24,42,.78); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); border:1px solid var(--line); }
+  .grp { display:flex; flex-wrap:wrap; justify-content:center; max-width:100%; gap:2px; padding:3px; border-radius:22px; background:rgba(20,24,42,.78); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); border:1px solid var(--line); }
   .chip { appearance:none; border:0; background:transparent; color:var(--tx); font:inherit; font-size:12.5px; font-weight:600; padding:8px 10px; min-height:38px; white-space:nowrap; border-radius:999px; cursor:pointer; transition:background .15s, transform .1s; }
   .chip:hover { background:rgba(255,255,255,.1); }
   .chip:active { transform:scale(.96); }
@@ -136,6 +144,8 @@
         <button class="chip" type="button" data-shape="photo" aria-pressed="false">Photo</button>
         <button class="chip" type="button" data-shape="heart" aria-pressed="false">Heart</button>
         <button class="chip" type="button" data-shape="butterfly" aria-pressed="false">Butterfly</button>
+        <button class="chip" type="button" data-shape="lotus" aria-pressed="false">Lotus</button>
+        <button class="chip" type="button" data-shape="rose" aria-pressed="false">Rose</button>
         <button class="chip" type="button" id="chip-outline" aria-pressed="false" hidden>Outline</button>
         <button class="chip" type="button" id="chip-flap" aria-pressed="true" hidden>Flap</button>
       </div>
@@ -163,6 +173,7 @@
       <canvas id="gl" width="1440" height="1800" aria-label="Interactive multilingual words portrait"></canvas>
       <div class="tip" id="tip"></div>
       <div class="toast" id="toast"></div>
+      <div class="term" id="term" aria-hidden="true"></div>
     </div>
 
     <div class="meta-bar">
@@ -247,6 +258,19 @@
     } catch (_) {}
   }
 
+  // the terminal strip at the bottom: shows which code runs for each action
+  function logCode(code, note) {
+    const t = document.getElementById('term'); if (!t) return;
+    const row = document.createElement('div');
+    const ts = document.createElement('span'); ts.className = 'd'; ts.textContent = `[${(performance.now() / 1000).toFixed(2)}] `;
+    const mark = document.createElement('span'); mark.className = 'p'; mark.textContent = '> ';
+    const cd = document.createElement('span'); cd.textContent = code;
+    row.append(ts, mark, cd);
+    if (note) { const n = document.createElement('span'); n.className = 'd'; n.textContent = `   // ${note}`; row.appendChild(n); }
+    t.appendChild(row);
+    while (t.children.length > 5) t.removeChild(t.firstChild);
+  }
+
   function showToast(text) {
     toastEl.textContent = text;
     toastEl.classList.add('show');
@@ -258,7 +282,7 @@
     const c = mk(W, H), x = c.getContext('2d', { willReadFrequently: true });
     x.fillStyle = '#000';
     x.fillRect(0, 0, W, H);
-    const sc = Math.min(W / sourceImg.naturalWidth, H / sourceImg.naturalHeight);
+    const sc = Math.max(W / sourceImg.naturalWidth, H / sourceImg.naturalHeight);
     const dw = sourceImg.naturalWidth * sc, dh = sourceImg.naturalHeight * sc;
     x.drawImage(sourceImg, (W - dw) / 2, (H - dh) / 2, dw, dh);
 
@@ -275,6 +299,7 @@
       let lum = (d[j] * 54 + d[j + 1] * 183 + d[j + 2] * 19) >> 8;
       let t = Math.min(1, Math.max(0, (lum - lo) / span));
       t = Math.pow(t, 0.85);
+      t = t * t * (3 - 2 * t) * 0.8 + t * 0.2;   // stronger contrast
       const v = Math.round(t * 255);
       d[j] = v; d[j + 1] = v; d[j + 2] = v; d[j + 3] = 255;
     }
@@ -282,13 +307,15 @@
     return c;
   }
 
-  function buildMask() {
+  // a finer word grid for photos: smaller words, tighter rows, so the face reads like a photograph
+  const PHOTO_GRID = { s: 8, rowH: 8.5 };
+  function buildMask(opts = {}) {
     const m = mk(W, H), t = m.getContext('2d');
     t.fillStyle = '#fff'; t.textBaseline = 'alphabetic';
-    const s = 14, rowH = 16.5;
+    const s = opts.s || 14, rowH = opts.rowH || 16.5;
     t.font = `600 ${s}px Inter, system-ui, sans-serif`;
     const rnd = rng(42);
-    boxes = [];
+    if (!opts.noBoxes) boxes = [];
     let pi = 0, count = 0;
     for (let y = s; y < H + s; y += rowH) {
       let x = -rnd() * 80;
@@ -296,7 +323,7 @@
         const [lang, text] = PHRASES[pi++ % PHRASES.length];
         const w = t.measureText(text).width;
         t.fillText(text, x, y);
-        if (x + w > 0 && x < W && y > 0 && y < H) {
+        if (!opts.noBoxes && x + w > 0 && x < W && y > 0 && y < H) {
           boxes.push({
             u0: Math.max(0, x / W), v0: Math.max(0, (y - s) / H),
             u1: Math.min(1, (x + w) / W), v1: Math.min(1, y / H),
@@ -341,6 +368,7 @@
       uniform float uMix;
       uniform float uAsp;
       uniform float uRot;
+      uniform float uBeat;
       out vec4 o;
       float hsh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       vec2 wrp(vec2 uv, float flap) {
@@ -395,6 +423,10 @@
         c += glow * f * 0.52 * (0.3 + dot(c, vec3(0.333)));
         c *= 1.0 + f * 0.25;
         c += vec3(1.0, 0.8, 0.55) * edge * 0.55 * (0.25 + dot(c, vec3(0.333)));
+        // heartbeat: a soft warm glow that swells with each lub-dub
+        float lum = dot(c, vec3(0.333));
+        c *= 1.0 + uBeat * 0.16 * smoothstep(0.05, 0.4, lum);
+        c += vec3(1.0, 0.32, 0.55) * uBeat * 0.22 * smoothstep(0.08, 0.5, lum);
         o = vec4(c, 1.0);
       }`;
 
@@ -421,7 +453,8 @@
       uRead: gl.getUniformLocation(prog, 'uRead'),
       uCam: gl.getUniformLocation(prog, 'uCam'),
       uMix: gl.getUniformLocation(prog, 'uMix'),
-      uBg: gl.getUniformLocation(prog, 'uBg')
+      uBg: gl.getUniformLocation(prog, 'uBg'),
+      uBeat: gl.getUniformLocation(prog, 'uBeat')
     };
 
     const verts = new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]);
@@ -432,6 +465,7 @@
     const texs = [gl.createTexture(), gl.createTexture(), gl.createTexture()];
     const st = { zoom: 1, pop: 0, popT: 0, flapOn: [false, false], flapAmp: [0, 0], read: 0, rot: 0, hlOn: false, cur: 0, mix: 0, trans: null, cam: { x: 0.5, y: 0.5, z: 1 } };
     const hov = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5, s: 0, target: 0 };
+    let hbBeat = 0;
     let ready = false, running = false, rafId = 0, last = performance.now();
 
     function persp(fov, asp, n, f) {
@@ -485,7 +519,16 @@
       hov.y += (hov.ty - hov.y) * 0.25;
       hov.s += (hov.target - hov.s) * Math.min(1, dt * 8);
 
-      const dist = 2.904 / (st.zoom * (1 - st.pop * 0.16));
+      // lub-dub heartbeat: two quick pulses, then a short rest (about 62 beats a minute)
+      let beat = 0;
+      if (style.shape === 'heart') {
+        const T = 0.97, p = ((now / 1000) % T) / T;
+        const lub = Math.exp(-Math.pow((p - 0.07) / 0.045, 2));
+        const dub = 0.6 * Math.exp(-Math.pow((p - 0.24) / 0.05, 2));
+        beat = Math.min(1, lub + dub);
+      }
+      hbBeat += (beat - hbBeat) * Math.min(1, dt * 18);
+      const dist = 2.904 / (st.zoom * (1 - st.pop * 0.16) * (1 + 0.045 * hbBeat));
       const mvp = mul(persp(38 * Math.PI / 180, W / H, 0.1, 30), trans(-dist));
       hudZoom.textContent = `zoom ${(st.zoom * (1 - st.pop * 0.16) * st.cam.z).toFixed(1)}×`;
 
@@ -502,6 +545,7 @@
       gl.uniformMatrix4fv(U.uMVP, false, mvp);
       gl.uniform3f(U.uHover, hov.x, hov.y, hov.s);
       gl.uniform1f(U.uPop, st.pop);
+      gl.uniform1f(U.uBeat, hbBeat);
       gl.uniform1f(U.uAsp, W / H); gl.uniform1f(U.uRot, st.rot);
       gl.uniform3fv(U.uBg, window.__clear || [0.02, 0.024, 0.043]);
       for (let i = 0; i < 2; i++) st.flapAmp[i] += ((st.flapOn[i] ? 1 : 0) - st.flapAmp[i]) * Math.min(1, dt * 4);
@@ -546,6 +590,7 @@
       playChime(uv[0], uv[1]);
       const b = findBox(uv[0], uv[1]);
       showToast(b ? `${b.lang} · ${b.text}` : 'I love you');
+      logCode(`playChime(${uv[0].toFixed(2)}, ${uv[1].toFixed(2)})`, b ? b.lang : 'I love you');
     });
     canvasEl.addEventListener('wheel', (e) => {
       e.preventDefault();
@@ -628,7 +673,8 @@
   function rebuildWithImage(sourceImg) {
     img = sourceImg;
     const P = buildPhoto(sourceImg);
-    const M = buildMask();
+    const M = buildMask(PHOTO_GRID);
+    logCode(`buildPhoto(img) + buildMask({ s: ${PHOTO_GRID.s}, rowH: ${PHOTO_GRID.rowH} })`, `${M.count} words`);
     const f = P.getContext('2d');
     f.globalCompositeOperation = 'destination-in';
     f.drawImage(M.c, 0, 0);
@@ -655,6 +701,7 @@
   const style = { shape: 'photo', outline: false, colour: 'orig', paper: false, flap: true };
   let styleRaw = null;   // the untouched grey words-image; colour and paper are applied on top of it
   const barEl = $('style-bar');
+  logCode('boot()', 'waiting for a shape');
 
   // three-stop colour ramps: dark tone, mid tone, light tone
   const RAMPS = {
@@ -753,8 +800,98 @@
     return c;
   }
 
+  // ---------- lotus and rose (drawn as paths, filled or outlined like the heart) ----------
+  function lotusPath(g, cx, cy, sc) {
+    // one petal: from a base point out to a tip, bulging to both sides
+    const petal = (ang, L, Wd, by) => {
+      const dx = Math.sin(ang), dy = -Math.cos(ang), px = Math.cos(ang), py = Math.sin(ang);
+      const bx = cx, byy = by;
+      const tx = bx + dx * L, ty = byy + dy * L;
+      g.moveTo(bx, byy);
+      g.bezierCurveTo(bx + dx * L * 0.3 + px * Wd, byy + dy * L * 0.3 + py * Wd, bx + dx * L * 0.85 + px * Wd * 0.8, byy + dy * L * 0.85 + py * Wd * 0.8, tx, ty);
+      g.bezierCurveTo(bx + dx * L * 0.85 - px * Wd * 0.8, byy + dy * L * 0.85 - py * Wd * 0.8, bx + dx * L * 0.3 - px * Wd, byy + dy * L * 0.3 - py * Wd, bx, byy);
+      g.closePath();
+    };
+    const base = cy + sc * 0.55;
+    // outer petals, spread wide
+    [-1.15, -0.6, 0, 0.6, 1.15].forEach((a, i) => {
+      const L = sc * (i === 2 ? 1.15 : 0.95 - Math.abs(a) * 0.12);
+      petal(a, L, sc * 0.34, base);
+    });
+    // inner petals, shorter and closer to the centre
+    [-0.35, 0.35].forEach((a) => petal(a, sc * 0.78, sc * 0.24, base));
+  }
+
+  function rosePath(g, cx, cy, sc) {
+    // the outer edge of the bloom, with five soft lobes
+    for (let i = 0; i <= 120; i++) {
+      const a = (i / 120) * Math.PI * 2;
+      const r = sc * (0.92 + 0.07 * Math.cos(5 * a));
+      const x = cx + r * Math.cos(a), y = cy + r * Math.sin(a) * 0.95;
+      if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+    }
+    g.closePath();
+  }
+
+  function roseSpiral(g, cx, cy, sc) {
+    // the rose's inner spiral of petals, winding in toward the centre
+    const turns = 2.6, N = 260;
+    for (let i = 0; i <= N; i++) {
+      const t = (i / N) * Math.PI * 2 * turns;
+      const r = sc * 0.8 * (1 - (i / N) * 0.92);
+      const x = cx + r * Math.cos(t), y = cy + r * Math.sin(t) * 0.95;
+      if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+    }
+  }
+
+  function flowerBase(kind, outline, paper) {
+    const sc = Math.min(W, H) * 0.36, cx = W * 0.5, cy = H * 0.47;
+    const outlinePath = (g) => { g.beginPath(); kind === 'lotus' ? lotusPath(g, cx, cy, sc) : rosePath(g, cx, cy, sc); };
+    const m = mk(W, H), mx = m.getContext('2d');
+    mx.fillStyle = '#fff';
+    outlinePath(mx); mx.fill();
+    if (kind === 'rose') {
+      // carve the spiral into the bloom so its petals show
+      mx.globalCompositeOperation = 'destination-out';
+      mx.strokeStyle = '#000'; mx.lineWidth = sc * 0.06; mx.lineCap = 'round'; mx.lineJoin = 'round';
+      mx.beginPath(); roseSpiral(mx, cx, cy, sc); mx.stroke();
+      mx.globalCompositeOperation = 'source-over';
+    }
+    const c = mk(W, H), x = c.getContext('2d', { willReadFrequently: true });
+    x.fillStyle = paper ? '#ffffff' : '#000000';
+    x.fillRect(0, 0, W, H);
+    if (!outline) {
+      const t = mk(W, H), tx = t.getContext('2d');
+      tx.drawImage(m, 0, 0);
+      tx.globalCompositeOperation = 'source-in';
+      const g = tx.createRadialGradient(cx - sc * 0.3, cy - sc * 0.5, sc * 0.1, cx, cy, sc * 1.8);
+      if (paper) { g.addColorStop(0, '#0f0f0f'); g.addColorStop(1, '#787878'); }
+      else { g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#8c8c8c'); }
+      tx.fillStyle = g; tx.fillRect(0, 0, W, H);
+      x.drawImage(t, 0, 0);
+    } else {
+      // a crisp outline: the shape's own path stroked thick, plus the spiral for the rose
+      const ring = mk(W, H), rx = ring.getContext('2d');
+      rx.lineJoin = 'round'; rx.lineCap = 'round'; rx.strokeStyle = '#fff';
+      rx.lineWidth = sc * 0.16;
+      outlinePath(rx); rx.stroke();
+      if (kind === 'rose') {
+        rx.lineWidth = sc * 0.07;
+        rx.beginPath(); roseSpiral(rx, cx, cy, sc); rx.stroke();
+      }
+      const rg = rx.createLinearGradient(0, cy - sc * 1.4, 0, cy + sc * 1.2);
+      rx.globalCompositeOperation = 'source-in';
+      if (paper) { rg.addColorStop(0, '#111'); rg.addColorStop(1, '#6a6a6a'); }
+      else { rg.addColorStop(0, '#fff'); rg.addColorStop(1, '#9a9a9a'); }
+      rx.fillStyle = rg; rx.fillRect(0, 0, W, H);
+      x.drawImage(ring, 0, 0);
+    }
+    return c;
+  }
+
   function shapeBase(kind, outline, paper) {
     if (kind === 'butterfly') return butterflyBase(outline, paper);
+    if (kind === 'lotus' || kind === 'rose') return flowerBase(kind, outline, paper);
     const m = mk(W, H), mx = m.getContext('2d');
     mx.fillStyle = '#fff';
     let cx, cy, sc;
@@ -850,6 +987,7 @@
     window.__clear = style.paper ? [0.984, 0.949, 0.910] : [0.02, 0.024, 0.043];
   }
   function applyShape(silent) {
+    logCode(`applyShape("${style.shape}")`, `colour ${style.colour} · outline ${style.outline} · paper ${style.paper}`);
     if (style.shape === 'photo') { if (img) rebuildWithImage(img); } else rebuildShape(silent);
   }
   barEl.addEventListener('click', (e) => {
@@ -877,13 +1015,18 @@
   const S_ = Math.min(W, H * 0.8);
   const fixPts = (pts) => pts.map(([u, v]) => [0.5 + (u - 0.5) * S_ / W, 0.46 + (v - 0.46) * 1800 * (S_ / 1440) / H]);
   const HP = fixPts([[.27, .3], [.73, .3], [.5, .66]]), BP = fixPts([[.64, .2], [.75, .34], [.67, .6]]);
+  const LP = fixPts([[.4, .3], [.6, .3], [.5, .55]]), RP = fixPts([[.4, .36], [.6, .36], [.5, .5]]);
   const SLIDES = [
     { name: 'Heart · golden', shape: 'heart', outline: false, colour: 'gold', paper: false, pts: HP },
     { name: 'Butterfly · golden', shape: 'butterfly', outline: false, colour: 'gold', paper: false, flap: true, pts: BP },
     { name: 'Heart · pink on paper', shape: 'heart', outline: false, colour: 'pink', paper: true, pts: HP },
     { name: 'Butterfly · pink', shape: 'butterfly', outline: false, colour: 'pink', paper: false, flap: true, pts: BP },
     { name: 'Heart · pink outline', shape: 'heart', outline: true, colour: 'pink', paper: false, pts: HP },
-    { name: 'Butterfly · pink outline', shape: 'butterfly', outline: true, colour: 'pink', paper: false, flap: true, pts: BP }
+    { name: 'Butterfly · pink outline', shape: 'butterfly', outline: true, colour: 'pink', paper: false, flap: true, pts: BP },
+    { name: 'Lotus · golden', shape: 'lotus', outline: false, colour: 'gold', paper: false, pts: LP },
+    { name: 'Rose · pink', shape: 'rose', outline: false, colour: 'pink', paper: false, pts: RP },
+    { name: 'Rose · pink on paper', shape: 'rose', outline: false, colour: 'pink', paper: true, pts: RP },
+    { name: 'Lotus · pink outline', shape: 'lotus', outline: true, colour: 'pink', paper: false, pts: LP }
   ];
   const AUTO = window.__auto = { on: false, i: -1, next: -1, steps: [], si: 0, stepT: 0, diving: false, press: false, ptr: null, userUntil: 0 };
   let maskM = null;
@@ -911,7 +1054,7 @@
   function photoColourCanvas() {
     const c = mk(W, H), x = c.getContext('2d', { willReadFrequently: true });
     x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
-    const sc = Math.min(W / img.naturalWidth, H / img.naturalHeight), dw = img.naturalWidth * sc, dh = img.naturalHeight * sc;
+    const sc = Math.max(W / img.naturalWidth, H / img.naturalHeight), dw = img.naturalWidth * sc, dh = img.naturalHeight * sc;
     x.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
     const id = x.getImageData(0, 0, W, H), d = id.data, n = W * H, L = new Float32Array(n);
     const hist = new Uint32Array(256); let cnt = 0;
@@ -930,17 +1073,19 @@
         if (xx > 0 && y > 0 && xx < W - 1 && y < H - 1) e = Math.min(1, (Math.abs(L[i + 1] - L[i - 1]) + Math.abs(L[i + W] - L[i - W])) * 5);   // contour
         const vig = 1 - ss(0.62, 1.02, Math.sqrt(vx * vx + vy * vy));                                                                   // soft oval outline
         let vis = 0.2 + 0.8 * ss(0.03, 0.55, l); vis = Math.min(1, vis + e * 0.45) * (0.1 + 0.9 * vig);
-        const lm = L[i];
+        // black and white only: each word's brightness is the photo's luminance at that spot
+        const g = Math.min(1, Math.max(0, (L[i] - lo) / span));
+        const hc = g * g * (3 - 2 * g) * 0.8 + g * 0.2;          // stronger contrast
+        const grey = Math.min(1, Math.pow(hc, 0.9) * 1.1) * 255;
         for (let k = 0; k < 3; k++) {
-          let v = d[j + k] / 255; v = lm + (v - lm) * 1.3; v = Math.pow(Math.min(1, Math.max(0, v)), 0.88) * 1.25;
-          d[j + k] = Math.min(255, B[k] + (v * 255 - B[k]) * vis);
+          d[j + k] = Math.min(255, B[k] + (grey - B[k]) * vis);
         }
         d[j + 3] = 255;
       }
     }
     x.putImageData(id, 0, 0);
-    if (!maskM) maskM = buildMask();
-    x.globalCompositeOperation = 'destination-in'; x.drawImage(maskM.c, 0, 0); x.globalCompositeOperation = 'source-over';
+    const PM = buildMask({ ...PHOTO_GRID, noBoxes: true });
+    x.globalCompositeOperation = 'destination-in'; x.drawImage(PM.c, 0, 0); x.globalCompositeOperation = 'source-over';
     return c;
   }
   function slideCanvas(def) {
@@ -982,6 +1127,7 @@
   function goTo(idx, dur) {
     if (!glApp || glApp.busy()) return false;
     const def = SLIDES[idx], cv = slideCanvas(def);
+    logCode(`goTo(${idx}) // "${def.name}"`, `${def.shape} · ${def.colour}`);
     AUTO.next = idx;
     setTimeout(() => { if (AUTO.next === idx) chrome(def); }, dur * 450);
     glApp.transition(cv, dur, !!def.flap, () => {
@@ -1026,6 +1172,7 @@
 
   function stopAuto() {
     if (!AUTO.on) return;
+    logCode('stopAuto()', 'camera settles on this shape');
     AUTO.on = false; AUTO.steps = [];
     chipAuto.setAttribute('aria-pressed', 'false');
     if (glApp) glApp.finish();
@@ -1037,6 +1184,7 @@
   }
   function startAuto() {
     if (AUTO.on) return;
+    logCode('startAuto()', `${SLIDES.length} scenes`);
     AUTO.on = true; AUTO.steps = []; AUTO.next = -1;
     chipAuto.setAttribute('aria-pressed', 'true');
     const n = (AUTO.i + 1) % SLIDES.length;
@@ -1046,6 +1194,10 @@
   barEl.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
+    if (b.id !== 'chip-auto') {
+      const act = b.dataset.shape ? `setShape("${b.dataset.shape}")` : b.dataset.colour ? `setColour("${b.dataset.colour}")` : `${b.id}()`;
+      logCode(act);
+    }
     if (b.id === 'chip-auto') { e.stopPropagation(); AUTO.on ? stopAuto() : startAuto(); return; }
     if (b.id !== 'chip-flap' && b.id !== 'chip-lyr' && AUTO.on) stopAuto();
   }, true);
@@ -1249,6 +1401,7 @@
   });
 
   function endShow() {
+    logCode('endShow()', 'lyrics stopped');
     LYR.on = false; if (LYR.audio) LYR.audio.pause();
     document.body.classList.remove('lyr-show'); lyrX.hidden = true;
     lyrStart.textContent = 'Start lyrics';
@@ -1276,6 +1429,7 @@
   function openPanel(msg) { lyrText.value = savedText(); lyrStatus.textContent = msg || ''; lyrPanel.hidden = false; }
   function startLyrics() {
     if (preparing) return;
+    logCode('startLyrics()', 'reading lyric timings');
     if (LYR.on) { endShow(); }
     const txt = savedText();
     if (!txt) { openPanel('Paste your lyric lines with their times to begin.'); return; }
