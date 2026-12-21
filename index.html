@@ -234,10 +234,11 @@
   let playing = true, finished = false, paper = false;
   let activeIdx = 0, prevIdx = -1, fadeT = 1;
   let songTime = 0, lastNow = performance.now();
-  let spinActive = false, spinProg = 0; // On-demand 360° spin
+  let spinActive = false, spinProg = 0; // On-demand 360° rotation
   let lastWordKey = '';
+  let tapWordCursor = 0;
   let customPhoto = null;
-
+  let customPhotoUrl = null;
   const shapeCache = new Map();
   const popWords = [];
   const ripples = [];
@@ -318,6 +319,7 @@
     finished = false;
     songTime = CUES[activeIdx].t;
     lastWordKey = '';
+    tapWordCursor = 0;
     if (audio && audioPlaying) {
       try { audio.currentTime = Math.max(0, songTime - LYRIC_OFFSET_SEC); } catch (_) {}
     }
@@ -391,9 +393,9 @@
     // Draw gradient silhouette or uploaded photo
     oc.save();
     oc.translate(size / 2, size / 2);
+    traceShape(oc, cue.id, s);
+    oc.clip();
     if (!customPhoto) {
-      traceShape(oc, cue.id, s);
-      oc.clip();
       const colors = paper ? cue.paper : cue.dark;
       const g = oc.createRadialGradient(-s * 0.25, -s * 0.3, s * 0.1, 0, 0, s * 1.15);
       g.addColorStop(0, colors[0]);
@@ -402,11 +404,14 @@
       oc.fillStyle = g;
       oc.fillRect(-size / 2, -size / 2, size, size);
     } else {
-      traceShape(oc, cue.id, s);
-      oc.clip();
-      const sc = Math.max(size / customPhoto.width, size / customPhoto.height);
-      const dw = customPhoto.width * sc, dh = customPhoto.height * sc;
+      const pw = customPhoto.naturalWidth || customPhoto.width || 1;
+      const ph = customPhoto.naturalHeight || customPhoto.height || 1;
+      const sc = Math.max(size / pw, size / ph);
+      const dw = pw * sc, dh = ph * sc;
       oc.drawImage(customPhoto, -dw / 2, -dh / 2, dw, dh);
+      // Slight subtle tint so dark/light areas read well as a word portrait
+      oc.fillStyle = paper ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.12)';
+      oc.fillRect(-size / 2, -size / 2, size, size);
     }
     oc.restore();
 
@@ -470,19 +475,43 @@
     shapeCache.clear();
   });
   fileEl.addEventListener('change', (e) => {
-    const f = e.target.files[0];
+    const f = e.target.files && e.target.files[0];
     if (!f || !f.type.startsWith('image/')) return;
+    if (customPhotoUrl) { URL.revokeObjectURL(customPhotoUrl); customPhotoUrl = null; }
+    const url = URL.createObjectURL(f);
+    customPhotoUrl = url;
     const im = new Image();
     im.onload = () => {
       customPhoto = im;
       shapeCache.clear();
+      // Reveal the newly uploaded photo cleanly inside the current shape
+      fadeT = 1;
       updateUI();
     };
-    im.src = URL.createObjectURL(f);
+    im.onerror = () => {
+      URL.revokeObjectURL(url);
+      customPhotoUrl = null;
+    };
+    im.src = url;
+    // Allow re-uploading the same file
+    e.target.value = '';
   });
 
   cv.addEventListener('click', (e) => {
     ripples.push({ x: e.clientX, y: e.clientY, r: 8, a: 0.75 });
+    const curCue = CUES[activeIdx];
+    if (curCue && curCue.words && curCue.words.length > 0) {
+      const wIdx = tapWordCursor % curCue.words.length;
+      tapWordCursor++;
+      const word = curCue.words[wIdx][2];
+      const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.4;
+      popWords.push({
+        text: word, age: 0, life: 1.55,
+        vx: Math.cos(angle) * (28 + Math.random() * 24),
+        vy: Math.sin(angle) * (32 + Math.random() * 24),
+        color: paper ? curCue.wordPaper : curCue.wordDark
+      });
+    }
     if (audio && !audioPlaying && playing) unlockAudio(true);
   });
 
@@ -527,6 +556,7 @@
       prevIdx = activeIdx;
       activeIdx = nextIdx;
       fadeT = 0;
+      tapWordCursor = 0;
       updateUI();
     }
     if (fadeT < 1) fadeT = Math.min(1, fadeT + dt / 1.45);
@@ -587,10 +617,13 @@
       const rp = ripples[i];
       rp.r += dt * 150;
       rp.a -= dt * 0.9;
-      if (rp.a <= 0) { ripples.splice(i, 1); continue; }
+      if (rp.a <= 0) {
+        ripples.splice(i, 1);
+        continue;
+      }
       ctx.save();
-      ctx.strokeStyle = paper ? curCue.wordPaper : curCue.wordDark;
       ctx.globalAlpha = rp.a;
+      ctx.strokeStyle = paper ? curCue.wordPaper : curCue.wordDark;
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
@@ -598,13 +631,17 @@
       ctx.restore();
     }
 
-    // On-demand 360° spin rotation
+    // On-demand original 360° rotation
     let rot360 = 0;
     if (spinActive) {
-      spinProg += dt / 1.4;
-      if (spinProg >= 1) { spinActive = false; spinProg = 0; }
-      else {
-        const e = spinProg < 0.5 ? 2 * spinProg * spinProg : 1 - Math.pow(-2 * spinProg + 2, 2) / 2;
+      spinProg += dt / 1.8;
+      if (spinProg >= 1) {
+        spinActive = false;
+        spinProg = 0;
+      } else {
+        const e = spinProg < 0.5
+          ? 2 * spinProg * spinProg
+          : 1 - Math.pow(-2 * spinProg + 2, 2) / 2;
         rot360 = e * Math.PI * 2;
       }
     }
@@ -629,7 +666,7 @@
       ctx.restore();
     }
 
-    // Plant-like growth reveal from bottom root upward
+    // Plant-like growth reveal from bottom root upward + original 360° spin
     const growH = drawH * easeGrow;
     ctx.save();
     ctx.translate(cx + windX, cy + floatY);
