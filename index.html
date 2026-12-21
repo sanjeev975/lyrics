@@ -156,16 +156,16 @@
   const LYRIC_OFFSET_SEC = 0;
 
   const CUES = [
-    { t: 0.40,  text: "छोड़ कै नै चाल पड़या तूं", shape: "Heart",         id: "heart" },
-    { t: 4.00,  text: "तोड़ कै नै चाल पड़या तूं", shape: "Crescent Moon", id: "moon" },
-    { t: 7.55,  text: "बण काली रात छावेगी",       shape: "Butterfly",     id: "butterfly" },
-    { t: 11.05, text: "तन्नै मेरी याद आवैगी",     shape: "Rose",          id: "rose" },
-    { t: 14.50, text: "के प्यार इसा मिलना नहीं",   shape: "Lotus",         id: "lotus" },
-    { t: 18.10, text: "कौण मेरे जिसा चावैगी",     shape: "Teardrop",      id: "drop" },
-    { t: 21.65, text: "छोड़ कै नै चाल पड़या तूं", shape: "Star",          id: "star" },
-    { t: 25.25, text: "तन्नै मेरी याद आवैगी",     shape: "Winged Heart",  id: "winged" },
-    { t: 28.70, text: "कै तन्नै मेरी याद आवैगी",  shape: "Spiral",        id: "spiral" },
-    { t: 32.20, text: "तन्नै मेरी याद आवैगी",     shape: "Lantern",       id: "lantern" }
+    { t: 0.40,  text: "छोड़ कै नै चाल पड़या तूं", shape: "Heart",         id: "heart",     hold: true },
+    { t: 3.70,  text: "तोड़ कै नै चाल पड़या तूं", shape: "Crescent Moon", id: "moon",      hold: true },
+    { t: 7.00,  text: "बण काली रात छावेगी",       shape: "Butterfly",     id: "butterfly" },
+    { t: 10.10, text: "तन्नै मेरी याद आवैगी",     shape: "Rose",          id: "rose" },
+    { t: 13.20, text: "के प्यार इसा मिलना नहीं",   shape: "Lotus",         id: "lotus" },
+    { t: 16.40, text: "कौण मेरे जिसा चावैगी",     shape: "Teardrop",      id: "drop" },
+    { t: 19.60, text: "छोड़ कै नै चाल पड़या तूं", shape: "Star",          id: "star",      hold: true },
+    { t: 22.90, text: "तन्नै मेरी याद आवैगी",     shape: "Winged Heart",  id: "winged" },
+    { t: 26.00, text: "कै तन्नै मेरी याद आवैगी",  shape: "Spiral",        id: "spiral" },
+    { t: 29.10, text: "तन्नै मेरी याद आवैगी",     shape: "Lantern",       id: "lantern" }
   ];
 
   const $ = (id) => document.getElementById(id);
@@ -319,13 +319,26 @@
     const c = CUES[activeIdx];
     const nx = CUES[activeIdx + 1];
     const start = c.t;
-    const end = nx ? nx.t : c.t + 4.5;
+    const end = nx ? nx.t : c.t + 4.2;
     const spans = captionEl.querySelectorAll('.w');
     if (!spans.length) return;
 
-    const span = Math.max(0.6, (end - start) * 0.92);
-    const prog = Math.max(0, (songTime - start) / span) * spans.length;
-    const kNow = Math.min(spans.length - 1, Math.floor(prog));
+    const gap = Math.max(0.8, end - start);
+    let kNow = 0;
+    if (c.hold && spans.length > 1) {
+      // Deliver earlier words slightly quicker, then pause/hold on the final "तूं"
+      const leadSpan = gap * 0.62;
+      const elapsed = Math.max(0, songTime - start);
+      if (elapsed >= leadSpan) {
+        kNow = spans.length - 1;
+      } else {
+        kNow = Math.min(spans.length - 2, Math.floor((elapsed / leadSpan) * (spans.length - 1)));
+      }
+    } else {
+      const span = Math.max(0.6, gap * 0.88);
+      const prog = Math.max(0, (songTime - start) / span) * spans.length;
+      kNow = Math.min(spans.length - 1, Math.floor(prog));
+    }
 
     spans.forEach((el, k) => {
       el.classList.toggle('done', k < kNow);
@@ -413,8 +426,8 @@
     if (shapeCache.has(key)) return shapeCache.get(key);
 
     const cue = CUES[idx];
-    const size = Math.min(W, H) * 0.58;
-    const pad = Math.ceil(size * 2.4);
+    const size = Math.max(120, Math.min(W || 0, H || 0) * 0.58);
+    const pad = Math.max(1, Math.ceil(size * 2.4));
     const off = document.createElement('canvas');
     off.width = pad; off.height = pad;
     const oc = off.getContext('2d');
@@ -520,17 +533,23 @@
     ctx.globalAlpha = 1;
 
     // Crossfading word-filled shapes with calm breathing
-    if (prevIdx >= 0 && prevIdx !== activeIdx && easeFade < 1) {
-      const prevCv = getShapeCanvas(prevIdx);
-      const pw = prevCv.width * breath, ph = prevCv.height * breath;
-      ctx.globalAlpha = 1 - easeFade;
-      ctx.drawImage(prevCv, cx - pw / 2, cy - ph / 2, pw, ph);
-    }
+    if (W > 0 && H > 0) {
+      if (prevIdx >= 0 && prevIdx !== activeIdx && easeFade < 1) {
+        const prevCv = getShapeCanvas(prevIdx);
+        if (prevCv && prevCv.width > 0 && prevCv.height > 0) {
+          const pw = prevCv.width * breath, ph = prevCv.height * breath;
+          ctx.globalAlpha = 1 - easeFade;
+          ctx.drawImage(prevCv, cx - pw / 2, cy - ph / 2, pw, ph);
+        }
+      }
 
-    const curCv = getShapeCanvas(activeIdx);
-    const cw = curCv.width * breath, ch = curCv.height * breath;
-    ctx.globalAlpha = prevIdx >= 0 && prevIdx !== activeIdx ? easeFade : 1;
-    ctx.drawImage(curCv, cx - cw / 2, cy - ch / 2, cw, ch);
+      const curCv = getShapeCanvas(activeIdx);
+      if (curCv && curCv.width > 0 && curCv.height > 0) {
+        const cw = curCv.width * breath, ch = curCv.height * breath;
+        ctx.globalAlpha = prevIdx >= 0 && prevIdx !== activeIdx ? easeFade : 1;
+        ctx.drawImage(curCv, cx - cw / 2, cy - ch / 2, cw, ch);
+      }
+    }
 
     ctx.restore();
   }
