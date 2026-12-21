@@ -192,15 +192,31 @@
     { t: 37.48, text: "तन्नै मेरी याद आवैगी" }
   ];
 
-  // Modified Camera: Smooth, centered focus
+  // Modified Camera: Static centered focus
   function lyrCam(dt) {
-    const T = LYR.time();
-    return [.5, .5, 1.2, 2.0]; // Static centered view
+    return [0.5, 0.5, 1.2, 2.0];
   }
 
-  // Simplified UI: Hide top bar and focus on content
-  // Added blur to words in style-addon CSS
-  // (Rendering logic adjusted below)
+  // Update buildMask to use HARDCODED_LYRICS instead of PHRASES
+  function buildMask() {
+    const m = mk(W, H), t = m.getContext('2d');
+    t.fillStyle = '#fff'; t.textBaseline = 'alphabetic';
+    const s = 14, rowH = 16.5;
+    t.font = `600 ${s}px Inter, system-ui, sans-serif`;
+    const rnd = rng(42);
+    boxes = [];
+    let pi = 0;
+    for (let y = s; y < H + s; y += rowH) {
+      let x = -rnd() * 80;
+      while (x < W) {
+        const text = HARDCODED_LYRICS[pi++ % HARDCODED_LYRICS.length].text;
+        const w = t.measureText(text).width;
+        t.fillText(text, x, y);
+        x += w + 8;
+      }
+    }
+    return { c: m, count: boxes.length };
+  }
   const SWIRL_COLORS = ['#ff6f9f', '#ffd166', '#64dfdf', '#c77dff', '#ff9f1c', '#f72585', '#4cc9f0', '#b8f2e6'];
 
   const W = 1440, H = 1800;
@@ -1212,7 +1228,14 @@
   // Start show automatically
   window.addEventListener('load', () => {
     // Inject lyrics into the panel
-    $('lyr-text').value = HARDCODED_LYRICS.map(l => `${l.t} ${l.text}`).join('\n');
+    const lyrText = $('lyr-text');
+    lyrText.value = HARDCODED_LYRICS.map(l => `${l.t} ${l.text}`).join('\n');
+
+    // Auto-select a shape to bypass the need for an uploaded photo if not present
+    // Set default style state
+    style.shape = 'heart';
+    style.colour = 'gold';
+
     // Start the show logic immediately (skipping panel)
     setTimeout(playShow, 1000);
   });
