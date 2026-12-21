@@ -10,133 +10,116 @@
 <style>
   :root {
     --bg: #05060b;
-    --fg: #f6ecf0;
-    --mut: rgba(255, 255, 255, 0.62);
+    --tx: #f6ecf0;
+    --mut: rgba(255, 255, 255, 0.68);
     --line: rgba(255, 255, 255, 0.14);
-    --pill: rgba(20, 24, 40, 0.68);
-    --gold: #ffe08a;
-    --accent-word: #ffe08a;
-    --accent-glow: rgba(255, 198, 92, 0.24);
+    --pill: rgba(18, 22, 38, 0.72);
+    --acc: #ffe08a;
   }
   body.paper {
     --bg: #fbf2e8;
-    --fg: #2b2330;
-    --mut: rgba(43, 35, 48, 0.62);
-    --line: rgba(0, 0, 0, 0.12);
-    --pill: rgba(255, 255, 255, 0.78);
-    --gold: #c9184a;
+    --tx: #261b26;
+    --mut: rgba(38, 27, 38, 0.68);
+    --line: rgba(38, 27, 38, 0.14);
+    --pill: rgba(255, 255, 255, 0.8);
+    --acc: #c9184a;
   }
-  * { box-sizing: border-box; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
     width: 100%; height: 100%; overflow: hidden;
-    background: var(--bg); color: var(--fg);
-    font-family: 'Inter', system-ui, sans-serif;
-    transition: background-color 0.8s ease, color 0.5s ease;
+    background: var(--bg); color: var(--tx);
+    font-family: 'Inter', 'Noto Sans Devanagari', system-ui, sans-serif;
+    transition: background-color 0.8s ease, color 0.6s ease;
     -webkit-user-select: none; user-select: none;
   }
-  canvas {
-    position: fixed; inset: 0; width: 100%; height: 100%;
-    display: block; cursor: pointer; touch-action: manipulation;
+  #cv {
+    display: block; width: 100vw; height: 100dvh;
+    cursor: pointer; touch-action: manipulation;
   }
 
-  /* Word-by-word lyric caption centered right inside the shape */
-  .caption {
-    display: none !important;
+  .top-left, .top-right {
+    position: fixed; top: calc(env(safe-area-inset-top, 0px) + 14px);
+    z-index: 30; display: flex; gap: 8px; align-items: center;
   }
-  body.paper .caption {
-    text-shadow: 0 4px 20px rgba(251,242,232,0.98), 0 0 18px rgba(251,242,232,0.96);
-  }
-  .caption .w {
-    display: inline-block; margin: 0 0.14em;
-    opacity: 0.2; filter: blur(1.4px); transform: scale(0.9) translateY(3px);
-    transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1), transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), color 0.28s ease, filter 0.28s ease, text-shadow 0.28s ease;
-  }
-  .caption .w.done {
-    opacity: 0.88; filter: blur(0); transform: scale(1) translateY(0); color: var(--fg);
-  }
-  .caption .w.active {
-    opacity: 1; filter: blur(0); transform: scale(1.26) translateY(-2px); color: var(--accent-word, var(--gold));
-    text-shadow: 0 0 24px var(--accent-glow, rgba(255, 224, 138, 0.55)), 0 4px 18px rgba(0,0,0,0.85);
-  }
-  body.paper .caption .w.active {
-    text-shadow: 0 0 18px var(--accent-glow, rgba(201, 24, 74, 0.35)), 0 2px 12px rgba(251,242,232,0.95);
-  }
+  .top-left { left: 16px; }
+  .top-right { right: 16px; }
 
-  /* Minimal glassmorphism HUD */
-  .top-left {
-    position: fixed; top: calc(env(safe-area-inset-top, 0px) + 14px); left: 16px;
-    z-index: 30; display: flex; align-items: center; gap: 8px;
-  }
-  .top-right {
-    position: fixed; top: calc(env(safe-area-inset-top, 0px) + 14px); right: 16px;
-    z-index: 30; display: flex; align-items: center; gap: 8px;
-  }
   .pill {
     appearance: none; border: 1px solid var(--line);
-    background: var(--pill); color: var(--fg);
+    background: var(--pill); color: var(--tx);
     backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
     border-radius: 999px; padding: 8px 14px; min-height: 36px;
     font: inherit; font-size: 12.5px; font-weight: 600;
-    cursor: pointer; transition: transform 0.12s, background 0.18s;
+    cursor: pointer; transition: transform 0.12s, background 0.2s, opacity 0.2s;
   }
-  .pill:hover { filter: brightness(1.12); }
-  .pill:active { transform: scale(0.95); }
-  .pill.tag { pointer-events: none; color: var(--mut); font-weight: 600; }
+  .pill:hover { transform: translateY(-1px); }
+  .pill:active { transform: scale(0.96); }
+  .pill.sound {
+    background: linear-gradient(135deg, #fff5dc, #ffe08a);
+    color: #2c1a05; border-color: transparent;
+  }
 
+  .bottom-bar {
+    position: fixed; bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
+    left: 50%; transform: translateX(-50%); z-index: 30;
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+    width: min(92vw, 520px); pointer-events: none;
+  }
   .dots {
-    position: fixed; bottom: calc(env(safe-area-inset-bottom, 0px) + 22px);
-    left: 50%; transform: translateX(-50%);
-    z-index: 30; display: flex; gap: 8px; align-items: center;
-    padding: 8px 14px; border-radius: 999px;
+    display: flex; gap: 8px; align-items: center; pointer-events: auto;
+    padding: 6px 12px; border-radius: 999px;
     background: var(--pill); border: 1px solid var(--line);
-    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
   }
   .dot {
-    width: 8px; height: 8px; border-radius: 50%; border: 0; padding: 0;
-    background: var(--mut); opacity: 0.38; cursor: pointer;
-    transition: transform 0.25s ease, opacity 0.25s ease, background 0.25s ease;
+    width: 8px; height: 8px; border-radius: 50%; border: 0;
+    background: var(--mut); opacity: 0.45; cursor: pointer;
+    transition: transform 0.25s, opacity 0.25s, background 0.25s;
   }
   .dot.on {
-    opacity: 1; transform: scale(1.4); background: var(--accent-word, var(--gold));
+    opacity: 1; transform: scale(1.45); background: var(--acc);
   }
-  .hidden { display: none !important; }
+  .actions {
+    display: flex; gap: 8px; align-items: center; pointer-events: auto;
+  }
+  .shape-tag {
+    font-size: 11.5px; font-weight: 600; letter-spacing: 0.04em;
+    color: var(--mut); text-transform: uppercase;
+  }
+  [hidden] { display: none !important; }
 </style>
 </head>
 <body>
-  <canvas id="cv"></canvas>
-  <div class="caption" id="caption" aria-live="polite"></div>
+  <canvas id="cv" aria-label="Words Portrait interactive growing shapes"></canvas>
 
   <div class="top-left">
-    <span class="pill tag" id="shape-tag">1 / 10 · Heart</span>
-    <button class="pill" id="btn-sound" type="button">♪ Tap for sound</button>
+    <button class="pill sound" id="btn-sound" type="button" hidden>♪ Tap for sound</button>
+    <span class="shape-tag" id="shape-tag">Heart</span>
   </div>
 
   <div class="top-right">
-    <button class="pill" id="btn-play" type="button">Pause</button>
-    <button class="pill" id="btn-replay" type="button">Replay</button>
-    <button class="pill" id="btn-theme" type="button">Paper</button>
+    <button class="pill" id="btn-spin" type="button" title="Spin 360° (S)">Spin 360°</button>
+    <button class="pill" id="btn-play" type="button" title="Play/Pause (Space)">Pause</button>
+    <button class="pill" id="btn-replay" type="button" title="Replay (R)">Replay</button>
+    <button class="pill" id="btn-theme" type="button" title="Toggle Dark/Paper (T)">Paper</button>
   </div>
 
-  <div class="dots" id="dots" aria-label="Jump to lyric line"></div>
+  <div class="bottom-bar">
+    <div class="dots" id="dots" role="tablist" aria-label="Shapes timeline"></div>
+    <div class="actions">
+      <label class="pill" for="file" tabindex="0">Upload photo</label>
+      <input id="file" type="file" accept="image/*" hidden>
+    </div>
+  </div>
 
 <script>
 (() => {
+  // ===== AUDIO CONFIG (place song.mp3 next to index.html on GitHub) =====
   const AUDIO_SRC = './song.mp3';
-  const LYRIC_OFFSET_SEC = 0.35; // Slight lead so words land on the vocal beat
+  const LYRIC_OFFSET_SEC = 0.0; // Adjust +/- seconds if needed
   const TRACK_END_SEC = 31.16;
 
-  const cv = document.getElementById('cv');
-  const ctx = cv.getContext('2d');
-  const captionEl = document.getElementById('caption');
-  const shapeTag = document.getElementById('shape-tag');
-  const dotsEl = document.getElementById('dots');
-  const btnSound = document.getElementById('btn-sound');
-  const btnPlay = document.getElementById('btn-play');
-  const btnReplay = document.getElementById('btn-replay');
-  const btnTheme = document.getElementById('btn-theme');
-
-  // Exact word-by-word timestamps from estimated_lyrics_timestamps.txt
-  // Bespoke color moods per shape for an emotional visual journey
+  // ===== EXACT WORD-BY-WORD LYRICS (4 FULL-SIZE SHAPES ONLY) =====
   const CUES = [
     {
       t: 0.60, shape: "Heart", id: "heart",
@@ -169,7 +152,7 @@
       ]
     },
     {
-      t: 11.70, shape: "Rose", id: "rose",
+      t: 11.70, shape: "Flower", id: "flower",
       dark: ['#ffe4e6', '#fb7185', '#881337'], paper: ['#be123c', '#9f1239', '#4c0519'],
       glow: 'rgba(251, 113, 133, 0.24)', wordDark: '#fecdd3', wordPaper: '#be123c',
       text: "तन्नै मेरी याद आवैगी",
@@ -179,7 +162,7 @@
       ]
     },
     {
-      t: 15.50, shape: "Lotus", id: "lotus",
+      t: 15.50, shape: "Heart", id: "heart",
       dark: ['#fce7f3', '#f0abfc', '#701a75'], paper: ['#a21caf', '#86198f', '#4a044e'],
       glow: 'rgba(240, 171, 252, 0.22)', wordDark: '#f5d0fe', wordPaper: '#a21caf',
       text: "के प्यार इसा मिलना नहीं",
@@ -189,7 +172,7 @@
       ]
     },
     {
-      t: 18.90, shape: "Teardrop", id: "drop",
+      t: 18.90, shape: "Crescent Moon", id: "moon",
       dark: ['#cffafe', '#38bdf8', '#0c4a6e'], paper: ['#0369a1', '#075985', '#082f49'],
       glow: 'rgba(56, 189, 248, 0.22)', wordDark: '#bae6fd', wordPaper: '#0369a1',
       text: "कौण मेरे जिसा चावैगी",
@@ -199,7 +182,7 @@
       ]
     },
     {
-      t: 22.10, shape: "Star", id: "star",
+      t: 22.10, shape: "Butterfly", id: "butterfly",
       dark: ['#fef9c3', '#facc15', '#854d0e'], paper: ['#b45309', '#92400e', '#451a03'],
       glow: 'rgba(250, 204, 21, 0.22)', wordDark: '#fef08a', wordPaper: '#b45309',
       text: "छोड़ कै नै चाल पड़या तूं",
@@ -209,7 +192,7 @@
       ]
     },
     {
-      t: 25.20, shape: "Winged Heart", id: "winged",
+      t: 25.20, shape: "Flower", id: "flower",
       dark: ['#ffedd5', '#fb923c', '#7c2d12'], paper: ['#c2410c', '#9a3412', '#431407'],
       glow: 'rgba(251, 146, 60, 0.24)', wordDark: '#fed7aa', wordPaper: '#c2410c',
       text: "तन्नै मेरी याद आवैगी",
@@ -219,7 +202,7 @@
       ]
     },
     {
-      t: 27.90, shape: "Spiral", id: "spiral",
+      t: 27.90, shape: "Heart", id: "heart",
       dark: ['#ede9fe', '#a78bfa', '#4c1d95'], paper: ['#6d28d9', '#5b21b6', '#2e1065'],
       glow: 'rgba(167, 139, 250, 0.22)', wordDark: '#ddd6fe', wordPaper: '#6d28d9',
       text: "कै तन्नै मेरी याद आवैगी",
@@ -229,7 +212,7 @@
       ]
     },
     {
-      t: 30.10, shape: "Lantern", id: "lantern",
+      t: 30.10, shape: "Flower", id: "flower",
       dark: ['#fef3c7', '#fbbf24', '#78350f'], paper: ['#b45309', '#c2410c', '#451a03'],
       glow: 'rgba(251, 191, 36, 0.26)', wordDark: '#fde68a', wordPaper: '#b45309',
       text: "तन्नै मेरी याद आवैगी",
@@ -240,344 +223,370 @@
     }
   ];
 
-  // State
+  // ===== DOM & STATE =====
+  const $ = (id) => document.getElementById(id);
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  const btnSound = $('btn-sound'), btnSpin = $('btn-spin'), btnPlay = $('btn-play');
+  const btnReplay = $('btn-replay'), btnTheme = $('btn-theme');
+  const shapeTag = $('shape-tag'), dotsEl = $('dots'), fileEl = $('file');
+
   let W = 0, H = 0, dpr = 1;
-  let paper = false;
-  let playing = true;
-  let activeIdx = 0;
-  let prevIdx = -1;
-  let fadeT = 1;
-  let clockBase = 0;
-  let clockStart = performance.now();
-  let lastFrame = performance.now();
-  let audioUnlocked = false;
-  let audioFailed = false;
+  let playing = true, finished = false, paper = false;
+  let activeIdx = 0, prevIdx = -1, fadeT = 1;
+  let songTime = 0, lastNow = performance.now();
+  let spinActive = false, spinProg = 0; // On-demand 360° spin
+  let lastWordKey = '';
+  let customPhoto = null;
+
   const shapeCache = new Map();
-
-  // Audio setup (safe for both GitHub Pages and preview without song.mp3)
-  const audio = new Audio(AUDIO_SRC);
-  audio.preload = 'auto';
-  audio.playsInline = true;
-  audio.addEventListener('error', () => {
-    audioFailed = true;
-    btnSound.classList.add('hidden');
-  });
-
-  function unlockAudio(tryPlay) {
-    if (audioFailed) return;
-    audioUnlocked = true;
-    btnSound.classList.add('hidden');
-    if (tryPlay && playing) {
-      const target = Math.max(0, Math.min(TRACK_END_SEC, getRawTime()));
-      try { audio.currentTime = target; } catch (_) {}
-      audio.play().catch(() => {
-        audioUnlocked = false;
-        btnSound.classList.remove('hidden');
-      });
-    }
-  }
-
-  function getRawTime() {
-    if (audioUnlocked && !audioFailed && !audio.paused && audio.readyState >= 2) {
-      return audio.currentTime;
-    }
-    if (!playing) return clockBase;
-    return clockBase + (performance.now() - clockStart) / 1000;
-  }
-
-  function getSongTime() {
-    const t = getRawTime() + LYRIC_OFFSET_SEC;
-    return t % (TRACK_END_SEC + 0.8);
-  }
-
-  function setClock(sec) {
-    const clamped = Math.max(0, Math.min(TRACK_END_SEC, sec));
-    clockBase = clamped;
-    clockStart = performance.now();
-    if (audioUnlocked && !audioFailed) {
-      try { audio.currentTime = clamped; } catch (_) {}
-    }
-  }
-
-  // Build navigation dots
-  const dotEls = CUES.map((c, i) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'dot' + (i === 0 ? ' on' : '');
-    b.title = `${i + 1}. ${c.shape}`;
-    b.setAttribute('aria-label', `Jump to ${c.shape}`);
-    b.addEventListener('click', (e) => {
-      e.stopPropagation();
-      jumpToCue(i);
-    });
-    dotsEl.appendChild(b);
-    return b;
-  });
-
-  // Soft ambient dust motes
-  const motes = Array.from({ length: 52 }, () => ({
+  const popWords = [];
+  const ripples = [];
+  const dust = Array.from({ length: 42 }, () => ({
     x: Math.random(), y: Math.random(),
-    r: 0.8 + Math.random() * 2.0,
-    vy: 0.008 + Math.random() * 0.02,
-    vx: (Math.random() - 0.5) * 0.01,
-    a: 0.14 + Math.random() * 0.36
+    r: 1 + Math.random() * 2.2,
+    vy: 0.008 + Math.random() * 0.016,
+    ph: Math.random() * Math.PI * 2
   }));
 
-  // Interactive luminous tap ripples
-  const ripples = [];
-
-  // Floating words that gently lift & zoom out from the active shape
-  const flyingWords = [];
-  let lastWordKey = '';
-
-  function spawnFlyingWord(word, isMain) {
-    const angle = (Math.random() - 0.5) * Math.PI * 1.4 - Math.PI / 2;
-    const speed = isMain ? 18 + Math.random() * 14 : 28 + Math.random() * 20;
-    flyingWords.push({
-      text: word,
-      x: (Math.random() - 0.5) * 40,
-      y: (Math.random() - 0.5) * 30,
-      vx: Math.cos(angle) * speed,
-      vy: Math.sin(angle) * speed - 10,
-      life: 0,
-      maxLife: isMain ? 1.85 : 1.5,
-      size: isMain ? 30 : 22,
-      rot: (Math.random() - 0.5) * 0.14
+  // ===== AUDIO SETUP =====
+  let audio = null, audioReady = false, audioPlaying = false;
+  try {
+    audio = new Audio(AUDIO_SRC);
+    audio.preload = 'auto';
+    audio.playsInline = true;
+    audio.addEventListener('canplay', () => { audioReady = true; });
+    audio.addEventListener('error', () => { audioReady = false; btnSound.hidden = true; });
+    audio.addEventListener('ended', () => {
+      audioPlaying = false;
+      playing = false;
+      finished = true;
+      btnPlay.textContent = 'Play';
     });
-    if (flyingWords.length > 18) flyingWords.shift();
+    audio.play().then(() => {
+      audioPlaying = true;
+      btnSound.hidden = true;
+    }).catch(() => {
+      btnSound.hidden = false;
+    });
+  } catch (_) {}
+
+  function unlockAudio(syncToTime = true) {
+    if (!audio) return;
+    if (syncToTime && Number.isFinite(songTime)) {
+      try { audio.currentTime = Math.max(0, Math.min(TRACK_END_SEC, songTime - LYRIC_OFFSET_SEC)); } catch (_) {}
+    }
+    audio.play().then(() => {
+      audioPlaying = true;
+      btnSound.hidden = true;
+    }).catch(() => {});
   }
 
+  // ===== RESIZE =====
   function resize() {
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
-    W = window.innerWidth || 800;
-    H = window.innerHeight || 600;
-    cv.width = Math.max(1, Math.floor(W * dpr));
-    cv.height = Math.max(1, Math.floor(H * dpr));
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    W = Math.max(1, window.innerWidth);
+    H = Math.max(1, window.innerHeight);
+    cv.width = Math.round(W * dpr);
+    cv.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     shapeCache.clear();
   }
   window.addEventListener('resize', resize);
   resize();
 
+  // ===== DOTS UI =====
+  const dotEls = CUES.map((cue, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'dot' + (i === 0 ? ' on' : '');
+    b.title = `${i + 1}. ${cue.shape}`;
+    b.addEventListener('click', () => jumpToCue(i));
+    dotsEl.appendChild(b);
+    return b;
+  });
+
+  function updateUI() {
+    const cur = CUES[activeIdx];
+    shapeTag.textContent = customPhoto ? 'Your Photo' : cur.shape;
+    dotEls.forEach((d, i) => d.classList.toggle('on', i === activeIdx));
+  }
+
+  function jumpToCue(idx) {
+    prevIdx = activeIdx;
+    activeIdx = Math.max(0, Math.min(CUES.length - 1, idx));
+    fadeT = 0;
+    finished = false;
+    songTime = CUES[activeIdx].t;
+    lastWordKey = '';
+    if (audio && audioPlaying) {
+      try { audio.currentTime = Math.max(0, songTime - LYRIC_OFFSET_SEC); } catch (_) {}
+    }
+    if (!playing) {
+      playing = true;
+      btnPlay.textContent = 'Pause';
+      if (audio) unlockAudio(true);
+    }
+    updateUI();
+  }
+
+  function replayAll() {
+    prevIdx = -1;
+    activeIdx = 0;
+    fadeT = 0;
+    songTime = 0;
+    finished = false;
+    playing = true;
+    lastWordKey = '';
+    popWords.length = 0;
+    btnPlay.textContent = 'Pause';
+    if (audio) {
+      try { audio.currentTime = 0; } catch (_) {}
+      unlockAudio(false);
+    }
+    updateUI();
+  }
+
+  // ===== SHAPE PATHS (4 FULL-SIZE SHAPES) =====
   function traceShape(c, id, s) {
     c.beginPath();
     if (id === 'heart') {
-      c.moveTo(0, s * 0.78);
-      c.bezierCurveTo(s * 1.15, s * 0.12, s * 0.95, -s * 0.82, 0, -s * 0.25);
-      c.bezierCurveTo(-s * 0.95, -s * 0.82, -s * 1.15, s * 0.12, 0, s * 0.78);
+      c.moveTo(0, s * 0.86);
+      c.bezierCurveTo(s * 1.25, s * 0.14, s * 1.02, -s * 0.88, 0, -s * 0.26);
+      c.bezierCurveTo(-s * 1.02, -s * 0.88, -s * 1.25, s * 0.14, 0, s * 0.86);
     } else if (id === 'moon') {
-      c.arc(0, 0, s * 0.72, 0.35 * Math.PI, 1.65 * Math.PI, false);
-      c.bezierCurveTo(-s * 0.15, -s * 0.42, -s * 0.15, s * 0.42, Math.cos(0.35 * Math.PI) * s * 0.72, Math.sin(0.35 * Math.PI) * s * 0.72);
+      c.arc(0, 0, s * 0.84, 0.35 * Math.PI, 1.65 * Math.PI, false);
+      c.bezierCurveTo(-s * 0.18, -s * 0.48, -s * 0.18, s * 0.48, Math.cos(0.35 * Math.PI) * s * 0.84, Math.sin(0.35 * Math.PI) * s * 0.84);
     } else if (id === 'butterfly') {
-      c.moveTo(0, -s * 0.15);
-      c.bezierCurveTo(s * 0.5, -s * 0.95, s * 1.15, -s * 0.45, s * 0.58, s * 0.05);
-      c.bezierCurveTo(s * 0.95, s * 0.42, s * 0.45, s * 0.9, 0, s * 0.32);
-      c.bezierCurveTo(-s * 0.45, s * 0.9, -s * 0.95, s * 0.42, -s * 0.58, s * 0.05);
-      c.bezierCurveTo(-s * 1.15, -s * 0.45, -s * 0.5, -s * 0.95, 0, -s * 0.15);
-    } else if (id === 'rose' || id === 'lotus') {
-      const petals = id === 'rose' ? 6 : 8;
+      c.moveTo(0, -s * 0.18);
+      c.bezierCurveTo(s * 0.56, -s * 1.02, s * 1.22, -s * 0.48, s * 0.64, s * 0.06);
+      c.bezierCurveTo(s * 1.02, s * 0.46, s * 0.48, s * 0.96, 0, s * 0.36);
+      c.bezierCurveTo(-s * 0.48, s * 0.96, -s * 1.02, s * 0.46, -s * 0.64, s * 0.06);
+      c.bezierCurveTo(-s * 1.22, -s * 0.48, -s * 0.56, -s * 1.02, 0, -s * 0.18);
+    } else {
+      // Full-size blooming flower (8 petals)
+      const petals = 8;
       for (let i = 0; i < petals; i++) {
         const a = (i / petals) * Math.PI * 2 - Math.PI / 2;
-        const r = s * (id === 'rose' ? 0.76 : 0.78);
+        const r = s * 0.9;
         c.moveTo(0, 0);
-        c.quadraticCurveTo(Math.cos(a - 0.38) * r * 0.9, Math.sin(a - 0.38) * r * 0.9, Math.cos(a) * r, Math.sin(a) * r);
-        c.quadraticCurveTo(Math.cos(a + 0.38) * r * 0.9, Math.sin(a + 0.38) * r * 0.9, 0, 0);
+        c.quadraticCurveTo(Math.cos(a - 0.42) * r * 0.92, Math.sin(a - 0.42) * r * 0.92, Math.cos(a) * r, Math.sin(a) * r);
+        c.quadraticCurveTo(Math.cos(a + 0.42) * r * 0.92, Math.sin(a + 0.42) * r * 0.92, 0, 0);
       }
-    } else if (id === 'drop') {
-      c.moveTo(0, -s * 0.85);
-      c.bezierCurveTo(s * 0.78, s * 0.05, s * 0.78, s * 0.85, 0, s * 0.85);
-      c.bezierCurveTo(-s * 0.78, s * 0.85, -s * 0.78, s * 0.05, 0, -s * 0.85);
-    } else if (id === 'star') {
-      for (let i = 0; i < 10; i++) {
-        const a = (i * Math.PI) / 5 - Math.PI / 2;
-        const r = i % 2 === 0 ? s * 0.82 : s * 0.38;
-        if (i === 0) c.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-        else c.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-      }
-    } else if (id === 'winged') {
-      c.moveTo(0, s * 0.55);
-      c.bezierCurveTo(s * 0.65, s * 0.12, s * 1.15, -s * 0.62, s * 0.35, -s * 0.52);
-      c.quadraticCurveTo(0, -s * 0.35, 0, -s * 0.15);
-      c.quadraticCurveTo(0, -s * 0.35, -s * 0.35, -s * 0.52);
-      c.bezierCurveTo(-s * 1.15, -s * 0.62, -s * 0.65, s * 0.12, 0, s * 0.55);
-    } else if (id === 'spiral') {
-      c.arc(0, 0, s * 0.72, 0, Math.PI * 2);
-    } else {
-      // Lantern
-      c.roundRect(-s * 0.44, -s * 0.68, s * 0.88, s * 1.32, s * 0.28);
     }
     c.closePath();
   }
 
   function getShapeCanvas(idx) {
-    const key = `${idx}-${paper ? 'p' : 'd'}-${Math.round(Math.min(W, H))}`;
+    const key = `${idx}-${paper ? 'p' : 'd'}-${Math.round(Math.min(W, H))}-${customPhoto ? 'img' : 'shp'}`;
     if (shapeCache.has(key)) return shapeCache.get(key);
 
     const cue = CUES[idx];
-    const size = Math.max(120, Math.round(Math.min(W, H) * 0.62));
-    const s = size * 0.46;
+    const size = Math.max(180, Math.round(Math.min(W, H) * 0.88));
+    const s = size * 0.47;
     const off = document.createElement('canvas');
-    off.width = size; off.height = size;
+    off.width = size;
+    off.height = size;
     const oc = off.getContext('2d');
 
+    // Draw gradient silhouette or uploaded photo
     oc.save();
     oc.translate(size / 2, size / 2);
-
-    // Clip to silhouette and fill softly with Devanagari lyric words
-    traceShape(oc, cue.id, s);
-    const g = oc.createRadialGradient(0, -s * 0.2, s * 0.08, 0, 0, s * 1.25);
-    const palette = paper ? cue.paper : cue.dark;
-    g.addColorStop(0, palette[0]);
-    g.addColorStop(0.55, palette[1]);
-    g.addColorStop(1, palette[2]);
-    oc.fillStyle = g;
-    oc.save();
-    oc.globalAlpha = paper ? 0.22 : 0.28;
-    oc.fill();
-    oc.restore();
-
-    oc.clip();
-    oc.font = `700 ${Math.max(11, Math.round(size * 0.036))}px 'Noto Sans Devanagari', 'Inter', sans-serif`;
-    oc.fillStyle = g;
-    oc.globalAlpha = paper ? 0.72 : 0.78;
-    const phrase = `${cue.text}  ·  `;
-    const stepY = Math.max(15, Math.round(size * 0.048));
-    for (let y = -size / 2; y < size / 2 + stepY; y += stepY) {
-      const offset = ((y / stepY) % 2) * -42;
-      let line = '';
-      for (let k = 0; k < 6; k++) line += phrase;
-      oc.fillText(line, -size / 2 + offset, y);
+    if (!customPhoto) {
+      traceShape(oc, cue.id, s);
+      oc.clip();
+      const colors = paper ? cue.paper : cue.dark;
+      const g = oc.createRadialGradient(-s * 0.25, -s * 0.3, s * 0.1, 0, 0, s * 1.15);
+      g.addColorStop(0, colors[0]);
+      g.addColorStop(0.55, colors[1]);
+      g.addColorStop(1, colors[2]);
+      oc.fillStyle = g;
+      oc.fillRect(-size / 2, -size / 2, size, size);
+    } else {
+      traceShape(oc, cue.id, s);
+      oc.clip();
+      const sc = Math.max(size / customPhoto.width, size / customPhoto.height);
+      const dw = customPhoto.width * sc, dh = customPhoto.height * sc;
+      oc.drawImage(customPhoto, -dw / 2, -dh / 2, dw, dh);
     }
     oc.restore();
+
+    // Fill silhouette with repeated lyric words using destination-in mask
+    const mask = document.createElement('canvas');
+    mask.width = size;
+    mask.height = size;
+    const mc = mask.getContext('2d');
+    const fs = Math.max(10, Math.round(size / 36));
+    mc.font = `700 ${fs}px 'Noto Sans Devanagari', Inter, sans-serif`;
+    mc.fillStyle = '#fff';
+    mc.textBaseline = 'top';
+    const lineH = fs * 1.32;
+    const lineText = cue.text + '  •  ';
+    const textW = Math.max(40, mc.measureText(lineText).width);
+    for (let y = 0, row = 0; y < size + lineH; y += lineH, row++) {
+      let x = -((row * 37) % textW);
+      while (x < size + textW) {
+        mc.fillText(lineText, x, y);
+        x += textW;
+      }
+    }
+
+    oc.globalCompositeOperation = 'destination-in';
+    oc.drawImage(mask, 0, 0);
+    oc.globalCompositeOperation = 'source-over';
 
     shapeCache.set(key, off);
     return off;
   }
 
-  function applyCue(idx) {
-    if (idx === activeIdx && captionEl.children.length > 0) return;
-    prevIdx = activeIdx;
-    activeIdx = idx;
-    fadeT = 0;
-    const c = CUES[idx];
-    shapeTag.textContent = `${idx + 1} / ${CUES.length} · ${c.shape}`;
-    dotEls.forEach((d, k) => d.classList.toggle('on', k === idx));
-    document.documentElement.style.setProperty('--accent-word', paper ? c.wordPaper : c.wordDark);
-    document.documentElement.style.setProperty('--accent-glow', c.glow);
-    captionEl.innerHTML = c.words.map((w) => `<span class="w">${w[2]}</span>`).join(' ');
-  }
-
-  function jumpToCue(idx) {
-    const target = Math.max(0, CUES[idx].t - LYRIC_OFFSET_SEC);
-    setClock(target);
-    applyCue(idx);
-  }
-
-  function updateCaption(t) {
-    const c = CUES[activeIdx];
-    const spans = captionEl.children;
-    for (let i = 0; i < c.words.length && i < spans.length; i++) {
-      const [ws, we] = c.words[i];
-      const sp = spans[i];
-      const isActive = t >= ws && t < we;
-      const isDone = t >= we;
-      sp.classList.toggle('active', isActive);
-      sp.classList.toggle('done', isDone && !isActive);
+  // ===== CONTROLS =====
+  btnSound.addEventListener('click', (e) => {
+    e.stopPropagation();
+    unlockAudio(true);
+  });
+  btnSpin.addEventListener('click', (e) => {
+    e.stopPropagation();
+    spinActive = true;
+    spinProg = 0;
+  });
+  btnPlay.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (finished) { replayAll(); return; }
+    playing = !playing;
+    btnPlay.textContent = playing ? 'Pause' : 'Play';
+    if (audio) {
+      if (playing) unlockAudio(true);
+      else { audio.pause(); audioPlaying = false; }
     }
-  }
+  });
+  btnReplay.addEventListener('click', (e) => {
+    e.stopPropagation();
+    replayAll();
+  });
+  btnTheme.addEventListener('click', (e) => {
+    e.stopPropagation();
+    paper = !paper;
+    document.body.classList.toggle('paper', paper);
+    btnTheme.textContent = paper ? 'Dark' : 'Paper';
+    shapeCache.clear();
+  });
+  fileEl.addEventListener('change', (e) => {
+    const f = e.target.files[0];
+    if (!f || !f.type.startsWith('image/')) return;
+    const im = new Image();
+    im.onload = () => {
+      customPhoto = im;
+      shapeCache.clear();
+      updateUI();
+    };
+    im.src = URL.createObjectURL(f);
+  });
 
+  cv.addEventListener('click', (e) => {
+    ripples.push({ x: e.clientX, y: e.clientY, r: 8, a: 0.75 });
+    if (audio && !audioPlaying && playing) unlockAudio(true);
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space') { e.preventDefault(); btnPlay.click(); }
+    else if (e.key === 'r' || e.key === 'R') btnReplay.click();
+    else if (e.key === 't' || e.key === 'T') btnTheme.click();
+    else if (e.key === 's' || e.key === 'S') btnSpin.click();
+    else if (e.key === 'ArrowRight') jumpToCue(Math.min(CUES.length - 1, activeIdx + 1));
+    else if (e.key === 'ArrowLeft') jumpToCue(Math.max(0, activeIdx - 1));
+  });
+
+  // ===== MAIN RENDER LOOP =====
   function render(now) {
     requestAnimationFrame(render);
-    const dt = Math.min(0.05, Math.max(0.001, (now - lastFrame) / 1000));
-    lastFrame = now;
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
+    lastNow = now;
     if (W <= 0 || H <= 0) return;
 
-    const t = getSongTime();
+    // Advance song clock
+    if (playing && !finished) {
+      if (audio && audioPlaying && !audio.paused) {
+        songTime = audio.currentTime + LYRIC_OFFSET_SEC;
+      } else {
+        songTime += dt;
+      }
+      if (songTime >= TRACK_END_SEC) {
+        songTime = TRACK_END_SEC;
+        finished = true;
+        playing = false;
+        btnPlay.textContent = 'Play';
+        if (audio) { audio.pause(); audioPlaying = false; }
+      }
+    }
 
-    // Determine active cue deterministically (never skips a line)
+    // Determine active cue deterministically (never skips any line)
     let nextIdx = 0;
     for (let i = 0; i < CUES.length; i++) {
-      if (t >= CUES[i].t) nextIdx = i;
+      if (songTime >= CUES[i].t) nextIdx = i;
     }
-    if (nextIdx !== activeIdx) applyCue(nextIdx);
-    updateCaption(t);
+    if (nextIdx !== activeIdx) {
+      prevIdx = activeIdx;
+      activeIdx = nextIdx;
+      fadeT = 0;
+      updateUI();
+    }
+    if (fadeT < 1) fadeT = Math.min(1, fadeT + dt / 1.45);
 
-    if (fadeT < 1) fadeT = Math.min(1, fadeT + dt / 1.1);
-
-    ctx.clearRect(0, 0, W, H);
     const curCue = CUES[activeIdx];
+    const tSec = now / 1000;
 
-    // Curved hover camera orbit (smooth figure-8 pan + gentle zoom sweep)
-    const camPhase = now * 0.00055;
-    const camX = Math.sin(camPhase) * 28;
-    const camY = Math.sin(camPhase * 2) * 14;
-    const camZoom = 1.0 + 0.065 * Math.sin(camPhase * 1.15);
-    const cx = W / 2 + camX;
-    const cy = H * 0.43 + camY;
-
-    // Trigger a word lifting out of the shape on each active lyric timestamp
-    for (let i = 0; i < curCue.words.length; i++) {
-      const [ws, we, wText] = curCue.words[i];
-      if (t >= ws && t < we) {
-        const key = `${activeIdx}-${i}`;
-        if (key !== lastWordKey) {
-          lastWordKey = key;
-          spawnFlyingWord(wText, true);
+    // Spawn curved 3D-style word pop-outs synced to word timestamps
+    for (const [ws, we, word] of curCue.words) {
+      if (songTime >= ws && songTime <= we) {
+        const wKey = `${activeIdx}-${ws}`;
+        if (wKey !== lastWordKey) {
+          lastWordKey = wKey;
+          const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.4;
+          popWords.push({
+            text: word, age: 0, life: 1.55,
+            vx: Math.cos(angle) * (28 + Math.random() * 24),
+            vy: Math.sin(angle) * (32 + Math.random() * 24),
+            color: paper ? curCue.wordPaper : curCue.wordDark
+          });
         }
         break;
       }
     }
 
-    // Soft mood-colored halo behind shape
-    const halo = ctx.createRadialGradient(cx, cy, 10, cx, cy, Math.min(W, H) * 0.48 * camZoom);
-    halo.addColorStop(0, curCue.glow || 'rgba(255, 198, 92, 0.2)');
-    halo.addColorStop(1, paper ? 'rgba(251, 242, 232, 0)' : 'rgba(5, 6, 11, 0)');
-    ctx.fillStyle = halo;
+    // Clear canvas
+    ctx.fillStyle = paper ? '#fbf2e8' : '#05060b';
     ctx.fillRect(0, 0, W, H);
 
-    // Subtle circular song progress ring around the silhouette
-    const progress = Math.max(0, Math.min(1, t / TRACK_END_SEC));
-    const ringR = Math.min(W, H) * 0.36 * camZoom;
-    ctx.save();
-    ctx.strokeStyle = paper ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.06)';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(cx, cy, ringR, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.strokeStyle = paper ? curCue.wordPaper : curCue.wordDark;
-    ctx.globalAlpha = 0.35;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(cx, cy, ringR, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * progress);
-    ctx.stroke();
+    // Subtle curved camera hover offset
+    const cx = W / 2 + Math.sin(tSec * 0.45) * 14;
+    const cy = H * 0.48 + Math.sin(tSec * 0.9) * 8;
 
-    // Slowly rotating outer halo ring with orbiting sparkles
-    const orbitAngle = now * 0.00035;
-    const orbitR = ringR * 1.12;
-    ctx.globalAlpha = 0.16;
-    ctx.setLineDash([4, 12]);
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.arc(cx, cy, orbitR, orbitAngle, orbitAngle + Math.PI * 2);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    for (let k = 0; k < 3; k++) {
-      const a = orbitAngle * 1.8 + (k * Math.PI * 2) / 3;
-      const sx = cx + Math.cos(a) * orbitR;
-      const sy = cy + Math.sin(a) * orbitR;
-      ctx.globalAlpha = 0.45 + 0.35 * Math.sin(now * 0.003 + k * 2.1);
-      ctx.fillStyle = paper ? curCue.wordPaper : curCue.wordDark;
+    // Ambient radial mood glow
+    const maxR = Math.min(W, H) * 0.56;
+    const aura = ctx.createRadialGradient(cx, cy, maxR * 0.08, cx, cy, maxR);
+    aura.addColorStop(0, curCue.glow);
+    aura.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = aura;
+    ctx.fillRect(0, 0, W, H);
+
+    // Floating dust motes
+    ctx.fillStyle = paper ? curCue.wordPaper : curCue.wordDark;
+    for (const p of dust) {
+      p.y -= p.vy * dt;
+      if (p.y < -0.02) { p.y = 1.02; p.x = Math.random(); }
+      const px = p.x * W + Math.sin(tSec + p.ph) * 10;
+      const py = p.y * H;
+      ctx.globalAlpha = 0.25 + 0.2 * Math.sin(tSec * 1.5 + p.ph);
       ctx.beginPath();
-      ctx.arc(sx, sy, 2.2, 0, Math.PI * 2);
+      ctx.arc(px, py, p.r, 0, Math.PI * 2);
       ctx.fill();
     }
-    ctx.restore();
+    ctx.globalAlpha = 1;
 
     // Expanding tap ripples
     for (let i = ripples.length - 1; i >= 0; i--) {
       const rp = ripples[i];
-      rp.r += 180 * dt;
-      rp.a -= 0.75 * dt;
+      rp.r += dt * 150;
+      rp.a -= dt * 0.9;
       if (rp.a <= 0) { ripples.splice(i, 1); continue; }
       ctx.save();
       ctx.strokeStyle = paper ? curCue.wordPaper : curCue.wordDark;
@@ -589,120 +598,82 @@
       ctx.restore();
     }
 
-    // Calm 7.2-second breathing scale + gentle floating drift & sway
-    const breath = (1 + 0.036 * Math.sin((now / 7200) * Math.PI * 2)) * camZoom;
-    const floatY = Math.sin(now * 0.0011) * 10;
-    const sway = Math.sin(now * 0.00075) * 0.035;
+    // On-demand 360° spin rotation
+    let rot360 = 0;
+    if (spinActive) {
+      spinProg += dt / 1.4;
+      if (spinProg >= 1) { spinActive = false; spinProg = 0; }
+      else {
+        const e = spinProg < 0.5 ? 2 * spinProg * spinProg : 1 - Math.pow(-2 * spinProg + 2, 2) / 2;
+        rot360 = e * Math.PI * 2;
+      }
+    }
+
+    // Calm breathing + subtle float
+    const breath = 1 + Math.sin(tSec * (Math.PI * 2 / 7.2)) * 0.032;
+    const floatY = Math.sin(tSec * 0.85) * 6;
+    const windX = Math.sin(tSec * 0.55) * 5;
     const curImg = getShapeCanvas(activeIdx);
     const drawW = curImg.width * breath;
     const drawH = curImg.height * breath;
 
-    // Ease-out crossfade with subtle zoom-in/out morph
-    const easeFade = 1 - Math.pow(1 - fadeT, 3);
+    // Crossfade previous shape out
+    const easeGrow = 1 - Math.pow(1 - fadeT, 3);
     if (prevIdx >= 0 && prevIdx !== activeIdx && fadeT < 1) {
       const prevImg = getShapeCanvas(prevIdx);
-      const outScale = 1 + easeFade * 0.1;
       ctx.save();
-      ctx.translate(cx, cy + floatY);
-      ctx.rotate(-sway * 0.5);
-      ctx.globalAlpha = 1 - easeFade;
-      ctx.drawImage(prevImg, (-drawW * outScale) / 2, (-drawH * outScale) / 2, drawW * outScale, drawH * outScale);
+      ctx.translate(cx + windX, cy + floatY);
+      ctx.rotate(rot360);
+      ctx.globalAlpha = Math.max(0, 1 - easeGrow * 1.4);
+      ctx.drawImage(prevImg, -drawW / 2, -drawH / 2, drawW, drawH);
       ctx.restore();
     }
-    const inScale = 0.92 + 0.08 * easeFade;
+
+    // Plant-like growth reveal from bottom root upward
+    const growH = drawH * easeGrow;
     ctx.save();
-    ctx.translate(cx, cy + floatY);
-    ctx.rotate(sway);
+    ctx.translate(cx + windX, cy + floatY);
+    ctx.rotate(rot360);
+    ctx.beginPath();
+    ctx.rect(-drawW * 0.6, drawH / 2 - growH, drawW * 1.2, growH + 4);
+    ctx.clip();
+    const bloomScale = 0.72 + 0.28 * easeGrow;
+    ctx.scale(bloomScale, 0.88 + 0.12 * easeGrow);
     ctx.shadowColor = paper ? curCue.wordPaper : curCue.wordDark;
     ctx.shadowBlur = paper ? 14 : 26;
-    ctx.globalAlpha = easeFade;
-    ctx.drawImage(curImg, (-drawW * inScale) / 2, (-drawH * inScale) / 2, drawW * inScale, drawH * inScale);
+    ctx.globalAlpha = Math.min(1, 0.25 + easeGrow * 0.75);
+    ctx.drawImage(curImg, -drawW / 2, -drawH / 2, drawW, drawH);
     ctx.restore();
 
-    // Words lifting and zooming outward from the active shape
-    for (let i = flyingWords.length - 1; i >= 0; i--) {
-      const fw = flyingWords[i];
-      fw.life += dt;
-      if (fw.life >= fw.maxLife) { flyingWords.splice(i, 1); continue; }
-      const p = fw.life / fw.maxLife;
+    // Render 3D-style popped lyric words drifting out of the shape
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (let i = popWords.length - 1; i >= 0; i--) {
+      const pw = popWords[i];
+      pw.age += dt;
+      const p = pw.age / pw.life;
+      if (p >= 1) { popWords.splice(i, 1); continue; }
       const easeOut = 1 - Math.pow(1 - p, 2);
-      const scale = 0.72 + easeOut * 1.15;
-      const alpha = p < 0.2 ? p / 0.2 : Math.pow(1 - (p - 0.2) / 0.8, 1.4);
-
-      fw.x += fw.vx * dt;
-      fw.y += fw.vy * dt;
-
+      const px = cx + pw.vx * easeOut * 1.6;
+      const py = cy + pw.vy * easeOut * 1.6;
+      const sc = 0.78 + easeOut * 0.95;
+      const alpha = p < 0.18 ? p / 0.18 : 1 - (p - 0.18) / 0.82;
       ctx.save();
-      ctx.translate(cx + fw.x, cy + floatY + fw.y);
-      ctx.rotate(fw.rot + Math.sin(p * Math.PI) * 0.05);
-      ctx.scale(scale, scale);
-      ctx.globalAlpha = alpha * 0.92;
-      ctx.font = `800 ${fw.size}px 'Noto Sans Devanagari', 'Inter', sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.shadowColor = paper ? curCue.wordPaper : curCue.wordDark;
-      ctx.shadowBlur = paper ? 10 : 22;
-      ctx.fillStyle = paper ? curCue.wordPaper : curCue.wordDark;
-      ctx.fillText(fw.text, 0, 0);
+      ctx.translate(px, py);
+      ctx.scale(sc, sc);
+      ctx.globalAlpha = Math.max(0, alpha * 0.92);
+      ctx.font = `800 ${Math.round(Math.min(W, H) * 0.055)}px 'Noto Sans Devanagari', Inter, sans-serif`;
+      ctx.fillStyle = pw.color;
+      ctx.shadowColor = paper ? 'rgba(255,255,255,0.85)' : 'rgba(0,0,0,0.8)';
+      ctx.shadowBlur = 18;
+      ctx.fillText(pw.text, 0, 0);
       ctx.restore();
     }
-    ctx.globalAlpha = 1;
+    ctx.restore();
   }
 
-  // Controls
-  btnPlay.addEventListener('click', (e) => {
-    e.stopPropagation();
-    playing = !playing;
-    if (playing) {
-      clockStart = performance.now();
-      btnPlay.textContent = 'Pause';
-      if (audioUnlocked && !audioFailed) audio.play().catch(() => {});
-    } else {
-      clockBase = getRawTime();
-      btnPlay.textContent = 'Play';
-      if (!audioFailed) audio.pause();
-    }
-  });
-
-  btnReplay.addEventListener('click', (e) => {
-    e.stopPropagation();
-    playing = true;
-    btnPlay.textContent = 'Pause';
-    setClock(0);
-    applyCue(0);
-    if (audioUnlocked && !audioFailed) audio.play().catch(() => {});
-  });
-
-  btnTheme.addEventListener('click', (e) => {
-    e.stopPropagation();
-    paper = !paper;
-    document.body.classList.toggle('paper', paper);
-    btnTheme.textContent = paper ? 'Dark' : 'Paper';
-    const c = CUES[activeIdx];
-    document.documentElement.style.setProperty('--accent-word', paper ? c.wordPaper : c.wordDark);
-  });
-
-  btnSound.addEventListener('click', (e) => {
-    e.stopPropagation();
-    unlockAudio(true);
-  });
-
-  cv.addEventListener('click', (e) => {
-    unlockAudio(true);
-    const rect = cv.getBoundingClientRect();
-    ripples.push({ x: e.clientX - rect.left, y: e.clientY - rect.top, r: 8, a: 0.65 });
-  });
-
-  // Keyboard shortcuts: Space (Play/Pause), R (Replay), Left/Right (Jump), T (Theme)
-  window.addEventListener('keydown', (e) => {
-    if (e.code === 'Space') { e.preventDefault(); btnPlay.click(); }
-    else if (e.key === 'r' || e.key === 'R') btnReplay.click();
-    else if (e.key === 't' || e.key === 'T') btnTheme.click();
-    else if (e.key === 'ArrowRight') jumpToCue((activeIdx + 1) % CUES.length);
-    else if (e.key === 'ArrowLeft') jumpToCue((activeIdx - 1 + CUES.length) % CUES.length);
-  });
-
-  applyCue(0);
+  updateUI();
   requestAnimationFrame(render);
 })();
 </script>
