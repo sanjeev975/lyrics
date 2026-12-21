@@ -89,17 +89,9 @@
   .lyr-cap.in { animation:lyrIn .6s cubic-bezier(.2,.7,.2,1) both; }
   @keyframes lyrIn { from { opacity:0; filter:blur(12px); transform:translateY(16px) scale(.96); } 60% { opacity:1; } to { opacity:1; filter:blur(0); transform:none; } }
   body.paper .lyr-cap { color:#2a0b18; text-shadow:0 2px 14px rgba(255,255,255,.9); }
-  body.lyr-show .style-bar, body.lyr-show .upload-only, body.lyr-show .hud, body.lyr-show .hud-r, body.lyr-show .meta-bar { opacity:0; pointer-events:none; }
-  .lyr-panel { position:fixed; left:50%; bottom:0; transform:translateX(-50%); width:min(100vw,560px); z-index:60; background:rgba(14,16,30,.96); color:#f6ecf0; border:1px solid var(--line); border-bottom:0; border-radius:20px 20px 0 0; padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px)); backdrop-filter:blur(14px); font-size:13px; }
-  .lyr-panel h3 { margin:0 0 8px; font-size:15px; }
-  .lyr-panel textarea { width:100%; height:150px; resize:vertical; border-radius:12px; border:1px solid var(--line); background:rgba(255,255,255,.06); color:inherit; font:inherit; font-size:14px; padding:10px; }
-  .lyr-row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:10px; }
-  .lyr-btn { appearance:none; border:0; border-radius:999px; padding:10px 16px; font:inherit; font-weight:700; cursor:pointer; background:rgba(255,255,255,.12); color:inherit; min-height:40px; }
-  .lyr-btn.go { background:linear-gradient(135deg,#ff8fab,#ff6f9a); color:#2a0b18; }
-  .lyr-status { margin-top:8px; color:var(--mut); min-height:1.3em; }
-  .lyr-cap.rd { opacity:1; }
-  .lyr-cap .w { display:inline-block; opacity:0; transform:translateY(12px) scale(.7); filter:blur(6px); transition:opacity .28s, transform .34s cubic-bezier(.2,.8,.3,1.5), filter .28s; margin:0 .12em; }
-  .lyr-cap .w.on { opacity:1; transform:none; filter:none; }
+  .style-bar, .hud, .hud-r, .meta-bar { display: none !important; }
+  .lyr-cap .w { transition: opacity .5s, transform .5s, filter .5s; filter: blur(4px); }
+  .lyr-cap .w.on { opacity: 1; transform: none; filter: blur(0px); }
   .lyr-tap { position:fixed; inset:0; z-index:50; background:transparent; border:0; cursor:pointer; }
   .lyr-x { position:fixed; top:14px; right:14px; z-index:70; opacity:.55; }
   [hidden] { display:none !important; }
@@ -186,18 +178,29 @@
   const hudInfo = $('hud-info'), hudZoom = $('hud-zoom'), hudState = $('hud-state');
   const hintEl = $('hint'), tipEl = $('tip'), toastEl = $('toast');
 
-  const PHRASES = [
-    ['ENGLISH', 'I love you'], ['HINDI', 'मैं तुमसे प्यार करता हूँ'], ['BENGALI', 'আমি তোমাকে ভালোবাসি'],
-    ['GUJARATI', 'હું તને પ્રેમ કરું છું'], ['TELUGU', 'నేను నిన్ను ప్రేమిస్తున్నాను'], ['TAMIL', 'நான் உன்னை காதలిக்கிறேன்'],
-    ['MARATHI', 'मी तुझ्यावर प्रेम करतो'], ['PUNJABI', 'ਮੈਂ ਤੈਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ'], ['URDU', 'مجھے تم سے محبت ہے'],
-    ['FRENCH', 'Je t’aime'], ['SPANISH', 'Te amo'], ['ITALIAN', 'Ti amo'],
-    ['GERMAN', 'Ich liebe dich'], ['PORTUGUESE', 'Eu te amo'], ['JAPANESE', '愛してる'],
-    ['KOREAN', '사랑해'], ['CHINESE', '我爱你'], ['ARABIC', 'أحبك'],
-    ['RUSSIAN', 'Я тебя люблю'], ['TURKISH', 'Seni seviyorum'], ['SWEDISH', 'Jag älskar dig'],
-    ['DUTCH', 'Ik hou van jou'], ['GREEK', 'Σ’ αγαπώ'], ['THAI', 'ฉันรักคุณ'],
-    ['VIETNAMESE', 'Anh yêu em'], ['INDONESIAN', 'Aku cinta kamu'], ['POLISH', 'Kocham cię'],
-    ['SWAHILI', 'Nakupenda'], ['HUNGARIAN', 'Szeretlek'], ['FILIPINO', 'Mahal kita']
+  // HARDCODED LYRICS
+  const HARDCODED_LYRICS = [
+    { t: 5.63, text: "छोड़ कै नै चाल पड़या तूं" },
+    { t: 9.26, text: "तोड़ कै नै चाल पड़या तूं" },
+    { t: 12.81, text: "बण काली रात छावेगी" },
+    { t: 16.31, text: "तन्नै मेरी याद आवैगी" },
+    { t: 19.76, text: "के प्यार इसा मिलना नहीं" },
+    { t: 23.40, text: "कौण मेरे जिसा चावैगी" },
+    { t: 26.95, text: "छोड़ कै नै चाल पड़या तूं" },
+    { t: 30.58, text: "तन्नै मेरी याद आवैगी" },
+    { t: 33.97, text: "कै तन्नै मेरी याद आवैगी" },
+    { t: 37.48, text: "तन्नै मेरी याद आवैगी" }
   ];
+
+  // Modified Camera: Smooth, centered focus
+  function lyrCam(dt) {
+    const T = LYR.time();
+    return [.5, .5, 1.2, 2.0]; // Static centered view
+  }
+
+  // Simplified UI: Hide top bar and focus on content
+  // Added blur to words in style-addon CSS
+  // (Rendering logic adjusted below)
   const SWIRL_COLORS = ['#ff6f9f', '#ffd166', '#64dfdf', '#c77dff', '#ff9f1c', '#f72585', '#4cc9f0', '#b8f2e6'];
 
   const W = 1440, H = 1800;
@@ -1206,17 +1209,13 @@
     startAuto();
   }
   lyrTap.addEventListener('click', tapSync);
-  window.addEventListener('keydown', (e) => { if (e.code === 'Space' && LYR.sync) { e.preventDefault(); tapSync(); } if (e.code === 'Escape') lyrX.click(); });
-  lyrX.addEventListener('click', () => { if (LYR.sync) finishSync(false); else if (LYR.on) endShow(); });
-  $('lyr-sync').addEventListener('click', startSync);
-  $('lyr-play').addEventListener('click', playShow);
-  $('lyr-close').addEventListener('click', () => { lyrPanel.hidden = true; });
-  $('chip-lyr').addEventListener('click', () => { lyrPanel.hidden = !lyrPanel.hidden; });
-  fileEl.addEventListener('change', () => loadFile(fileEl.files[0]));
-  ['dragenter', 'dragover'].forEach((ev) => frameEl.addEventListener(ev, (e) => { e.preventDefault(); frameEl.classList.add('drag'); }));
-  ['dragleave', 'drop'].forEach((ev) => frameEl.addEventListener(ev, (e) => { e.preventDefault(); frameEl.classList.remove('drag'); }));
-  frameEl.addEventListener('drop', (e) => loadFile(e.dataTransfer.files[0]));
-})();
+  // Start show automatically
+  window.addEventListener('load', () => {
+    // Inject lyrics into the panel
+    $('lyr-text').value = HARDCODED_LYRICS.map(l => `${l.t} ${l.text}`).join('\n');
+    // Start the show logic immediately (skipping panel)
+    setTimeout(playShow, 1000);
+  });
 </script>
 </body>
 </html>
